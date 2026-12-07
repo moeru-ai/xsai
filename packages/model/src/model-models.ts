@@ -27,8 +27,8 @@ const modelEntry = (model: OpenAIModel) => ({
 export const models = (options: Omit<HttpOptions, 'extraBody' | 'model' | 'path'>): ModelCatalog => ({
   list: async (catalogOptions = {}) => {
     const response = await sendRequest({ method: 'GET', path: 'models', signal: catalogOptions.signal }, options)
-    const json = await response.json() as { data: OpenAIModel[] }
-    return json.data.map(modelEntry)
+    const json = await response.json() as OpenAIModel[] | { data: OpenAIModel[] }
+    return (Array.isArray(json) ? json : json.data).map(modelEntry)
   },
   retrieve: async (catalogOptions) => {
     const response = await sendRequest({ method: 'GET', path: `models/${encodeURIComponent(catalogOptions.id)}`, signal: catalogOptions.signal }, options)

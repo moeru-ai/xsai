@@ -81,6 +81,19 @@ describe('models', () => {
     ])
   })
 
+  it('lists models from endpoints that return a bare JSON array', async () => {
+    const catalog = models({
+      baseURL: 'https://example.com/v1/',
+      fetch: async () => Response.json([
+        { created: 1_700_000_000, id: 'together/model-a', object: 'model', owned_by: 'together' },
+      ]),
+    })
+
+    await expect(listModels(catalog)).resolves.toStrictEqual([
+      { id: 'together/model-a', providerMetadata: { models: { created: 1_700_000_000, ownedBy: 'together' } } },
+    ])
+  })
+
   it('returns an empty model list without inventing entries', async () => {
     const catalog = models({
       baseURL: 'https://example.com/v1/',
