@@ -1,0 +1,60 @@
+{
+  "name": "@xsai-ext/providers-data",
+  "type": "module",
+  "version": "1.0.0-beta.7",
+  "description": "extra-small AI SDK: prebuilt offline models.dev provider snapshots.",
+  "author": "Moeru AI",
+  "license": "MIT",
+  "homepage": "https://xsai.js.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moeru-ai/xsai.git",
+    "directory": "packages-ext/providers-data"
+  },
+  "bugs": "https://github.com/moeru-ai/xsai/issues",
+  "keywords": [
+    "xsai",
+    "ai",
+    "models.dev",
+    "provider",
+    "providers",
+    "data"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./full": {
+      "types": "./dist/full.d.ts",
+      "default": "./dist/full.js"
+    },
+    "./*": {
+      "types": "./dist/providers/*.d.ts",
+      "default": "./dist/providers/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "build": "tsx scripts/build.ts",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@xsai-ext/providers": "workspace:"
+  },
+  "peerDependenciesMeta": {
+    "@xsai-ext/providers": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@xsai-ext/providers": "workspace:"
+  }
+}

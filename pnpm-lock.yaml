@@ -424,11 +424,13 @@ importers:
         specifier: 'catalog:'
         version: 3.5.43(typescript@6.0.3)
 
-  packages-ext/providers:
+  packages-ext/providers: {}
+
+  packages-ext/providers-data:
     devDependencies:
-      xsai:
+      '@xsai-ext/providers':
         specifier: 'workspace:'
-        version: link:../../packages/xsai
+        version: link:../providers
 
   packages/audio:
     dependencies:
