@@ -1,29 +1,36 @@
-import type { RuntimeProvider } from './types'
+import type { NormalizeOptions } from './normalize'
+import type { Fetch, Provider } from './types'
 
-import { applyCorrections } from './corrections'
-import { extra } from './corrections/extra'
-import { overrides } from './corrections/overrides'
 import { normalizeCatalog } from './normalize'
 
-export const CATALOG_URL = 'https://models.dev/experimental/v2.0/api.json?type=chat,decision,embedding,image,speech,transcription'
+export const CATALOG_URL = 'https://models.dev/experimental/v2.0/api.json'
 
-export interface FetchProvidersOptions {
+export interface FetchCatalogOptions extends NormalizeOptions {
   etag?: string
-  fetch?: (request: Request) => Promise<Response>
+  fetch?: Fetch
   signal?: AbortSignal
   url?: string | URL
 }
 
-export type FetchProvidersResult
-  = | { etag?: string, notModified: false, providers: Record<string, RuntimeProvider> }
+export type FetchCatalogResult
+  = | { etag?: string, notModified: false, providers: Record<string, Provider> }
     | { notModified: true }
 
+const resolveCatalogURL = (options: FetchCatalogOptions): URL => {
+  if (options.url !== undefined)
+    return new URL(options.url)
+  const url = new URL(CATALOG_URL)
+  if (options.types !== undefined && options.types.length > 0)
+    url.searchParams.set('type', options.types.join(','))
+  return url
+}
+
 /**
- * Fetches the models.dev catalog and normalizes it like the generated provider modules, with model descriptions.
- * Pass the `etag` of a previous result to get `{ notModified: true }` when the catalog has not changed.
+ * Fetches and normalizes the models.dev v2 catalog.
+ * Pass the `etag` of a previous result to get `{ notModified: true }` when unchanged.
  */
-export const fetchProviders = async (options: FetchProvidersOptions = {}): Promise<FetchProvidersResult> => {
-  const url = options.url ?? CATALOG_URL
+export const fetchCatalog = async (options: FetchCatalogOptions = {}): Promise<FetchCatalogResult> => {
+  const url = resolveCatalogURL(options)
   const request = new Request(url, {
     headers: options.etag === undefined ? undefined : { 'If-None-Match': options.etag },
     signal: options.signal,
@@ -35,6 +42,6 @@ export const fetchProviders = async (options: FetchProvidersOptions = {}): Promi
   if (!response.ok)
     throw new Error(`Failed to fetch ${url.toString()}: HTTP ${response.status}`)
 
-  const providers = applyCorrections(normalizeCatalog(await response.json(), { description: true }), { extra, overrides })
+  const providers = normalizeCatalog(await response.json(), options)
   return { etag: response.headers.get('etag') ?? undefined, notModified: false, providers }
 }

@@ -1,29 +1,98 @@
-import type { Protocol, Provider, RouteOptions, RouteTarget } from './types'
+import type { HttpOptions, Provider, ResolvedRoute, ResolveRouteOptions, Route } from './types'
 
-/**
- * Resolves the first of `protocols` that the model has a route for.
- * A model that is not in the catalog uses `provider.defaults`. `options.baseURL` replaces the route's base URL and keeps its path.
- */
-export const route = <TModel extends string>(
+const TEMPLATE = /\$\{(\w+)\}/g
+
+const interpolate = (template: string, providerId: string, variables?: Record<string, string>): string =>
+  template.replace(TEMPLATE, (_, name: string) => {
+    const value = variables?.[name]
+    if (value === undefined)
+      throw new Error(`Missing variable ${name} for provider ${providerId}`)
+    return value
+  })
+
+const hasHeader = (headers: Record<string, string | undefined>, name: string): boolean => {
+  const lower = name.toLowerCase()
+  return Object.entries(headers).some(([key, value]) => key.toLowerCase() === lower && value !== undefined)
+}
+
+const applyQuery = (baseURL: string | URL, query: Record<string, string>, providerId: string, variables?: Record<string, string>): string => {
+  const url = new URL(baseURL.toString())
+  for (const [key, template] of Object.entries(query)) {
+    if (!url.searchParams.has(key))
+      url.searchParams.set(key, interpolate(template, providerId, variables))
+  }
+  return url.toString()
+}
+
+const buildHeaders = (
+  route: Route,
+  providerId: string,
+  apiKey: string | undefined,
+  callerHeaders: Record<string, string | undefined>,
+  variables?: Record<string, string>,
+): Record<string, string | undefined> => {
+  const headers: Record<string, string | undefined> = {}
+  if (route.headers !== undefined) {
+    for (const [key, template] of Object.entries(route.headers))
+      headers[key] = interpolate(template, providerId, variables)
+  }
+  if (route.auth !== undefined && apiKey !== undefined && apiKey !== '' && !hasHeader(callerHeaders, route.auth.header))
+    headers[route.auth.header] = `${route.auth.prefix ?? ''}${apiKey}`
+  return Object.assign(headers, callerHeaders)
+}
+
+const findRoute = <TModel extends string>(
   provider: Provider<TModel>,
   model: (string & {}) | TModel,
-  protocols: Protocol | readonly Protocol[],
-  options: RouteOptions = {},
-): RouteTarget => {
+  protocols: readonly string[],
+): Route | undefined => {
   const known = Object.hasOwn(provider.models, model) ? provider.models[model as TModel] : undefined
-  for (const protocol of typeof protocols === 'string' ? [protocols] : protocols) {
-    const target: undefined | { baseURL: string, path?: string } = known === undefined ? provider.defaults?.[protocol] : known.routes[protocol]
-    if (target === undefined)
-      continue
+  for (const protocol of protocols) {
+    const candidate: Route | undefined = known === undefined
+      ? (provider.defaults?.[protocol] === undefined ? undefined : { ...provider.defaults[protocol], protocol })
+      : known.routes[protocol]
+    if (candidate !== undefined)
+      return candidate
+  }
+  return undefined
+}
 
-    const baseURL = options.baseURL ?? target.baseURL.replace(/\$\{(\w+)\}/g, (_, name: string) => {
-      const value = options.variables?.[name]
-      if (value === undefined)
-        throw new Error(`Missing variable ${name} for provider ${provider.id}`)
-      return value
-    })
-    return { baseURL, model, path: target.path, protocol }
+/**
+ * Resolves the first protocol in `options.protocols` that the model (or provider defaults) supports,
+ * and produces ready-to-use `HttpOptions` for any xsAI adapter.
+ */
+export const resolveRoute = <TModel extends string>(
+  provider: Provider<TModel>,
+  model: (string & {}) | TModel,
+  options: ResolveRouteOptions,
+): ResolvedRoute => {
+  const protocols = typeof options.protocols === 'string' ? [options.protocols] : options.protocols
+  const route = findRoute(provider, model, protocols)
+  if (route === undefined)
+    throw new Error(`No ${protocols.join(' or ')} route for model ${model} on provider ${provider.id}`)
+
+  const rawBaseURL = options.baseURL ?? interpolate(route.baseURL, provider.id, options.variables)
+  const baseURL = route.query === undefined
+    ? rawBaseURL
+    : applyQuery(rawBaseURL, route.query, provider.id, options.variables)
+
+  const apiKey = typeof options.apiKey === 'function' ? options.apiKey() : options.apiKey
+  const callerHeaders = typeof options.headers === 'function' ? options.headers() : (options.headers ?? {})
+  const headers = buildHeaders(route, provider.id, apiKey, callerHeaders, options.variables)
+
+  const httpOptions: HttpOptions = {
+    ...(route.auth === undefined && apiKey !== undefined ? { apiKey } : {}),
+    baseURL,
+    ...(options.extraBody === undefined ? {} : { extraBody: options.extraBody }),
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    ...(Object.keys(headers).length === 0 ? {} : { headers }),
+    model,
+    ...(route.path === undefined ? {} : { path: route.path }),
   }
 
-  throw new Error(`No ${[protocols].flat().join(' or ')} route for model ${model} on provider ${provider.id}`)
+  const finalOptions = options.transform === undefined
+    ? httpOptions
+    : options.transform(httpOptions, { model, protocol: route.protocol, provider, route, variables: options.variables })
+
+  return { options: finalOptions, protocol: route.protocol, route }
 }

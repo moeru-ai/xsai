@@ -1,49 +1,47 @@
-export interface CachePrices {
-  cacheRead?: number
-  cacheWrite?: number | Record<string, number>
+export type Adapter<TModel = unknown> = (options: HttpOptions) => TModel
+
+export type ApiKeyInput = (() => string | undefined) | string
+
+export type Fetch = (request: Request) => Promise<Response>
+
+export type HeadersInput = (() => Record<string, string | undefined>) | Record<string, string | undefined>
+
+/** Structural match for `@xsai/shared`'s `HttpOptions` with zero runtime coupling. */
+export interface HttpOptions {
+  apiKey?: string
+  baseURL: string | URL
+  extraBody?: Record<string, unknown>
+  fetch?: Fetch
+  headers?: Record<string, string | undefined>
+  model: string
+  path?: string
 }
 
-export interface Cost extends CachePrices {
-  explicit?: CachePrices
-  input?: number
-  output?: number
-}
+export type KnownModelType = 'chat' | 'decision' | 'embedding' | 'image' | 'speech' | 'transcription'
 
-export interface ExplicitCache {
-  maxBreakpoints?: number
-  minTokens?: number
-  targets?: string[]
-  ttl?: string[]
-}
-
-export interface ImplicitCache {
-  minTokens?: number
-  ttl?: string[]
-}
+export type KnownProtocol
+  = | 'chat'
+    | 'decisions'
+    | 'embeddings'
+    | 'generations'
+    | 'interactions'
+    | 'messages'
+    | 'responses'
+    | 'speech'
+    | 'systemone'
+    | 'transcriptions'
 
 export interface Model {
-  capabilities: ModelCapabilities
-  cost?: Cost
+  capabilities?: Record<string, unknown>
+  cost?: Record<string, unknown>
+  description?: string
   id: string
-  limit: ModelLimit
-  modalities: ModelModalities
+  limit?: ModelLimit
+  modalities?: ModelModalities
   name: string
   routes: Partial<Record<Protocol, Route>>
-  status?: ModelStatus
+  status?: string
   type: ModelType
-}
-
-export interface ModelCache {
-  explicit: ExplicitCache | false
-  implicit: false | ImplicitCache
-}
-
-export interface ModelCapabilities {
-  cache?: ModelCache
-  reasoning: ReasoningCapabilities
-  serviceTiers?: string[]
-  supportedParams?: SupportedParams
-  tools: { supported: boolean }
 }
 
 export interface ModelLimit {
@@ -57,81 +55,61 @@ export interface ModelModalities {
   output: string[]
 }
 
-export type ModelStatus = 'alpha' | 'beta' | 'deprecated'
+export type ModelType = KnownModelType | (string & {})
 
-export type ModelType = 'chat' | 'decision' | 'embedding' | 'image' | 'speech' | 'transcription'
+export type OptionsTransform = (options: HttpOptions, context: RouteContext) => HttpOptions
 
-export type Protocol = 'chat' | 'decisions' | 'embeddings' | 'generations' | 'messages' | 'responses' | 'speech' | 'systemone' | 'transcriptions'
+export type Protocol = KnownProtocol | (string & {})
 
 export interface Provider<TModel extends string = string> {
-  apiKeyEnv?: string[]
-  defaults?: Partial<Record<Protocol, { baseURL: string }>>
-  doc: string
+  defaults?: Partial<Record<Protocol, RouteDefaults>>
+  doc?: string
   env: string[]
   id: string
   models: Record<TModel, Model>
   name: string
-  protocols?: Protocol[]
 }
 
-export interface ProviderOptions extends RouteOptions {
-  apiKey?: string
-  fetch?: (request: Request) => Promise<Response>
-  headers?: Record<string, string | undefined>
-}
-
-export interface ReasoningCapabilities {
-  budget?: { max?: number, min?: number }
-  default?: { type: string, value: boolean | string }
-  efforts?: ReasoningEffort[]
-  supported: boolean
-  toggle?: boolean
-}
-
-export type ReasoningEffort = 'high' | 'low' | 'max' | 'medium' | 'minimal' | 'none' | 'xhigh' | (string & {})
-
-export interface Route {
-  baseURL: string
-  capabilities?: RouteCapabilities
-  compatibility?: RouteCompatibility
-  path?: string
+export interface ResolvedRoute {
+  options: HttpOptions
   protocol: Protocol
-  variables?: string[]
+  route: Route
 }
 
-export interface RouteCapabilities {
-  tools?: { choice?: string[], search?: boolean, strict?: boolean }
-}
-
-export interface RouteCompatibility {
-  maxTokensField?: string
-  mediaInput?: string
-  reasoningField?: string
-}
-
-export interface RouteOptions {
-  baseURL?: string
+export interface ResolveRouteOptions {
+  apiKey?: ApiKeyInput
+  baseURL?: string | URL
+  extraBody?: Record<string, unknown>
+  fetch?: Fetch
+  headers?: HeadersInput
+  protocols: Protocol | readonly Protocol[]
+  transform?: OptionsTransform
   variables?: Record<string, string>
 }
 
-export interface RouteTarget {
+export interface Route {
+  auth?: RouteAuth
   baseURL: string
-  model: string
+  capabilities?: Record<string, unknown>
+  compatibility?: Record<string, unknown>
+  headers?: Record<string, string>
   path?: string
   protocol: Protocol
+  query?: Record<string, string>
+  variables?: string[]
 }
 
-export interface RuntimeModel extends Model {
-  description?: string
+export interface RouteAuth {
+  header: string
+  prefix?: string
 }
 
-export interface RuntimeProvider extends Provider {
-  models: Record<string, RuntimeModel>
+export interface RouteContext {
+  model: string
+  protocol: Protocol
+  provider: Provider
+  route: Route
+  variables?: Record<string, string>
 }
 
-export interface SupportedParams {
-  outputFormat?: boolean
-  temperature?: boolean
-  topK?: boolean
-  topP?: boolean
-}
+export type RouteDefaults = Omit<Route, 'protocol'>
