@@ -93,12 +93,17 @@ describe('speech', () => {
     [undefined, 'mp3', 'audio/mpeg'],
     ['application/octet-stream', 'wav', 'audio/wav'],
     ['audio/ogg; codecs=opus', 'opus', 'audio/ogg; codecs=opus'],
+    ['application/octet-stream', 'pcm', 'audio/pcm'],
+    ['audio/pcm', 'pcm', 'audio/pcm'],
   ])('uses the file format contract for Content-Type %s', async (contentType, outputFormat, expected) => {
     const model = speech({
       baseURL: 'https://example.com/v1/',
-      fetch: async () => new Response(new Uint8Array([1, 2]), {
-        headers: contentType == null ? {} : { 'Content-Type': contentType },
-      }),
+      fetch: async (request) => {
+        expect(JSON.parse(await request.text())).toMatchObject({ response_format: outputFormat })
+        return new Response(new Uint8Array([1, 2]), {
+          headers: contentType == null ? {} : { 'Content-Type': contentType },
+        })
+      },
       model: 'tts-model',
     })
     const response = await streamSpeech(model, { input: 'hello', providerOptions: { speech: { outputFormat } }, voice: 'coral' })
@@ -109,7 +114,7 @@ describe('speech', () => {
   it('requires voice and limits output formats through types', () => {
     expectTypeOf<SpeechModelOptions>().toExtend<{ voice: string }>()
     expectTypeOf<SpeechModelOptions['voice']>().toEqualTypeOf<string>()
-    expectTypeOf<NonNullable<SpeechModelProviderOptions['speech']>['outputFormat']>().toEqualTypeOf<'aac' | 'flac' | 'mp3' | 'opus' | 'wav' | undefined>()
+    expectTypeOf<NonNullable<SpeechModelProviderOptions['speech']>['outputFormat']>().toEqualTypeOf<'aac' | 'flac' | 'mp3' | 'opus' | 'pcm' | 'wav' | undefined>()
   })
 
   it.each(['audio/pcm', 'audio/opus', 'text/event-stream', 'application/json', 'audio/wav'])('rejects unexpected %s and cancels the body', async (contentType) => {
