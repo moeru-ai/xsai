@@ -9,7 +9,7 @@ It needs a service with `audio/speech` for speech, and `audio/transcriptions` fo
 
 `speech()` creates a speech model, and `generateSpeech` returns the audio as a `Blob`.
 The adapter requests MP3 unless you set `providerOptions.speech.outputFormat` to `aac`, `flac`, `opus`, `pcm`, or `wav`.
-`pcm` is raw samples with no header, so the endpoint decides the sample rate. OpenAI sends mono 16-bit little-endian samples at 24 kHz.
+`pcm` is raw samples with no header, so the endpoint decides the sample rate. OpenAI sends mono signed 16-bit little-endian samples at 24 kHz.
 Use `streamSpeech` to get the `Response` before its body is read, so you can pipe the audio as it arrives.
 
 ## Transcribe audio
