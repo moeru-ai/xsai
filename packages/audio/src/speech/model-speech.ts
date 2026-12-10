@@ -8,7 +8,7 @@ declare module '@xsai/audio' {
   interface SpeechModelProviderOptions {
     speech?: {
       instructions?: string
-      outputFormat?: 'aac' | 'flac' | 'mp3' | 'opus' | 'wav'
+      outputFormat?: 'aac' | 'flac' | 'mp3' | 'opus' | 'pcm' | 'wav'
       speed?: number
     }
   }
@@ -19,6 +19,7 @@ const formats = {
   flac: ['audio/flac', 'audio/x-flac'],
   mp3: ['audio/mpeg', 'audio/mp3'],
   opus: ['audio/ogg'],
+  pcm: ['audio/pcm', 'audio/l16'],
   wav: ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
 }
 
