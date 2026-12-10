@@ -95,7 +95,8 @@ describe('speech', () => {
     ['audio/ogg; codecs=opus', 'opus', 'audio/ogg; codecs=opus'],
     ['application/octet-stream', 'pcm', 'audio/pcm'],
     ['audio/pcm', 'pcm', 'audio/pcm'],
-  ])('uses the file format contract for Content-Type %s', async (contentType, outputFormat, expected) => {
+    ['audio/L16; rate=24000', 'pcm', 'audio/L16; rate=24000'],
+  ])('uses the file format contract for Content-Type %s (%s)', async (contentType, outputFormat, expected) => {
     const model = speech({
       baseURL: 'https://example.com/v1/',
       fetch: async (request) => {
