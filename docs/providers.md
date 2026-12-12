@@ -15,6 +15,7 @@ It also exposes `data` for static metadata and `resolve` for raw route inspectio
 
 ```ts
 import type { Provider } from '@xsai-ext/providers'
+
 declare const openaiData: Provider
 // ---cut---
 import { createProvider } from '@xsai-ext/providers'
@@ -37,7 +38,9 @@ To force a different protocol for one call, pass `protocol` in the call options.
 
 ```ts
 import type { Provider } from '@xsai-ext/providers'
+
 import { createProvider } from '@xsai-ext/providers'
+
 declare const openaiData: Provider
 const { text } = createProvider(openaiData)
 // ---cut---
@@ -55,6 +58,7 @@ The router splits the string on the first slash, so model IDs with slashes work 
 
 ```ts
 import type { Catalog } from '@xsai-ext/providers'
+
 declare const allData: Catalog
 // ---cut---
 import { createProviders } from '@xsai-ext/providers'
@@ -96,6 +100,7 @@ Pass the protocol factories that you use in `protocols`.
 
 ```ts
 import type { Provider } from '@xsai-ext/providers/core'
+
 declare const openaiData: Provider
 // ---cut---
 import { createProvider } from '@xsai-ext/providers/core'
@@ -120,6 +125,7 @@ For example, `generate-content` becomes `generateContent`, and `interactions` st
 import type { Provider } from '@xsai-ext/providers'
 import type { HttpOptions } from '@xsai/shared'
 import type { LanguageModel } from '@xsai/text'
+
 declare const googleData: Provider
 declare const interactions: (options: HttpOptions) => LanguageModel
 // ---cut---
