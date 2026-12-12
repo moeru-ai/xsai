@@ -2,7 +2,7 @@
 pnpm add xsai @xsai-ext/providers @xsai-ext/providers-data
 ```
 
-```ts
+```ts:no-twoslash
 import openaiData from '@xsai-ext/providers-data/openai'
 
 import { createProvider } from '@xsai-ext/providers'

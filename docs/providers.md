@@ -14,8 +14,9 @@ The returned object gives you one function for each xsAI task: `text`, `embed`, 
 It also exposes `data` for static metadata and `resolve` for raw route inspection.
 
 ```ts
-import openaiData from '@xsai-ext/providers-data/openai'
-
+import type { Provider } from '@xsai-ext/providers'
+declare const openaiData: Provider
+// ---cut---
 import { createProvider } from '@xsai-ext/providers'
 import { embed, generateImage, generateSpeech, generateText, listModels } from 'xsai'
 
@@ -35,6 +36,11 @@ If a model is not in the catalog, the function uses the default route of the pro
 To force a different protocol for one call, pass `protocol` in the call options.
 
 ```ts
+import type { Provider } from '@xsai-ext/providers'
+import { createProvider } from '@xsai-ext/providers'
+declare const openaiData: Provider
+const { text } = createProvider(openaiData)
+// ---cut---
 const fallback = text('gpt-5', {
   extraBody: { store: false },
   protocol: 'chat',
@@ -48,8 +54,10 @@ Pass each model as `provider/model`.
 The router splits the string on the first slash, so model IDs with slashes work without escaping.
 
 ```ts
+import type { Catalog } from '@xsai-ext/providers'
+declare const allData: Catalog
+// ---cut---
 import { createProviders } from '@xsai-ext/providers'
-import { providers as allData } from '@xsai-ext/providers-data'
 import { generateText } from 'xsai'
 
 const { text } = createProviders(allData, {
@@ -87,8 +95,9 @@ If you want zero dynamic imports for a browser bundle, import `createProvider` a
 Pass the protocol factories that you use in `protocols`.
 
 ```ts
-import openaiData from '@xsai-ext/providers-data/openai'
-
+import type { Provider } from '@xsai-ext/providers/core'
+declare const openaiData: Provider
+// ---cut---
 import { createProvider } from '@xsai-ext/providers/core'
 import { generateText } from '@xsai/text'
 import { chat } from '@xsai/text-chat'
@@ -108,14 +117,13 @@ The catalog normalizer maps known models.dev keys to xsAI names and converts oth
 For example, `generate-content` becomes `generateContent`, and `interactions` stays `interactions`.
 
 ```ts
+import type { Provider } from '@xsai-ext/providers'
 import type { HttpOptions } from '@xsai/shared'
 import type { LanguageModel } from '@xsai/text'
-
-import googleData from '@xsai-ext/providers-data/google'
-
-import { createProvider } from '@xsai-ext/providers'
-
+declare const googleData: Provider
 declare const interactions: (options: HttpOptions) => LanguageModel
+// ---cut---
+import { createProvider } from '@xsai-ext/providers'
 
 const google = createProvider(googleData, {
   apiKey: process.env.GOOGLE_API_KEY,
