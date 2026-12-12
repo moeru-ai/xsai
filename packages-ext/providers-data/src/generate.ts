@@ -1,6 +1,6 @@
 import type { ModelType, NormalizeOptions, Protocol, Provider } from '@xsai-ext/providers/core'
 
-import { normalizeCatalog, PROTOCOL_MAP } from '@xsai-ext/providers/core'
+import { normalizeModelsDev, PROTOCOL_MAP } from '@xsai-ext/providers/core'
 
 export const DEFAULT_PROTOCOLS: readonly Protocol[] = Object.values(PROTOCOL_MAP)
 
@@ -14,10 +14,10 @@ export const REQUIRED_PROVIDERS: Readonly<Record<string, readonly Protocol[]>> =
   openrouter: ['chat'],
 }
 
-export const buildCatalogData = (
-  rawCatalog: unknown,
+export const buildProvidersData = (
+  raw: unknown,
   options: NormalizeOptions = {},
-): Record<string, Provider> => normalizeCatalog(rawCatalog, {
+): Record<string, Provider> => normalizeModelsDev(raw, {
   description: false,
   protocols: DEFAULT_PROTOCOLS,
   types: DEFAULT_TYPES,
@@ -43,7 +43,7 @@ const verifyRequiredProvider = (
   }
 }
 
-export const verifyCatalogData = (providers: Record<string, Provider>): void => {
+export const verifyProvidersData = (providers: Record<string, Provider>): void => {
   const issues: string[] = []
   for (const [id, requiredProtocols] of Object.entries(REQUIRED_PROVIDERS))
     verifyRequiredProvider(providers, id, requiredProtocols, issues)

@@ -1,8 +1,8 @@
-import type { CatalogCacheEntry } from '../src'
+import type { ModelsDevCacheEntry } from '../src'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { CATALOG_URL, fetchCatalog } from '../src'
+import { fetchModelsDev, MODELS_DEV_URL } from '../src'
 
 const rawModel = (id: string, extra: Record<string, unknown> = {}) => ({
   api: { 'chat-completions': { base_url: 'https://api.example.com/v1/' } },
@@ -41,12 +41,12 @@ const respond = (response: Response) => {
   return { fetch, requests }
 }
 
-describe('fetchCatalog', () => {
+describe('fetchModelsDev', () => {
   it('passes ?type= when types are specified and returns providers directly', async () => {
     const { fetch, requests } = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
-    const providers = await fetchCatalog({ fetch, protocols: ['chat', 'speech'], types: ['chat', 'speech'] })
+    const providers = await fetchModelsDev({ fetch, protocols: ['chat', 'speech'], types: ['chat', 'speech'] })
 
-    expect(requests[0].url).toBe(`${CATALOG_URL}?type=chat%2Cspeech`)
+    expect(requests[0].url).toBe(`${MODELS_DEV_URL}?type=chat%2Cspeech`)
     expect(requests[0].headers.has('if-none-match')).toBe(false)
     expect(Object.keys(providers)).toEqual(['example'])
     expect(Object.keys(providers.example.models)).toEqual(['m1', 'tts'])
@@ -55,26 +55,26 @@ describe('fetchCatalog', () => {
 
   it('fetches without ?type= when types are omitted (supporting custom protocols)', async () => {
     const { fetch, requests } = respond(Response.json(catalog))
-    const providers = await fetchCatalog({ fetch, protocols: ['chat', 'generateContent'] })
+    const providers = await fetchModelsDev({ fetch, protocols: ['chat', 'generateContent'] })
 
-    expect(requests[0].url).toBe(CATALOG_URL)
+    expect(requests[0].url).toBe(MODELS_DEV_URL)
     expect(Object.keys(providers.example.models)).toEqual(['gemini', 'm1'])
   })
 
   it('uses cache for ETag revalidation, 304 reuse, and persistence', async () => {
-    let stored: CatalogCacheEntry | undefined
+    let stored: ModelsDevCacheEntry | undefined
     const cache = {
       get: () => stored,
-      set: (entry: CatalogCacheEntry) => { stored = entry },
+      set: (entry: ModelsDevCacheEntry) => { stored = entry },
     }
 
     const first = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
-    const providers1 = await fetchCatalog({ cache, fetch: first.fetch, protocols: ['chat'] })
+    const providers1 = await fetchModelsDev({ cache, fetch: first.fetch, protocols: ['chat'] })
     expect(stored?.etag).toBe('"v1"')
     expect(Object.keys(providers1.example.models)).toEqual(['m1'])
 
     const second = respond(new Response(null, { status: 304 }))
-    const providers2 = await fetchCatalog({
+    const providers2 = await fetchModelsDev({
       cache,
       fetch: second.fetch,
       protocols: ['chat'],
@@ -89,23 +89,23 @@ describe('fetchCatalog', () => {
     const abort = new AbortController()
     const { fetch, requests } = respond(new Response('', { status: 503 }))
 
-    await expect(fetchCatalog({ fetch, signal: abort.signal })).rejects.toThrow('HTTP 503')
+    await expect(fetchModelsDev({ fetch, signal: abort.signal })).rejects.toThrow('HTTP 503')
     abort.abort()
     expect(requests[0].signal.aborted).toBe(true)
   })
 
   it('falls back to cached providers on network/HTTP errors when staleOnError is true', async () => {
-    let stored: CatalogCacheEntry | undefined
+    let stored: ModelsDevCacheEntry | undefined
     const cache = {
       get: () => stored,
-      set: (entry: CatalogCacheEntry) => { stored = entry },
+      set: (entry: ModelsDevCacheEntry) => { stored = entry },
     }
 
     const first = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
-    const initial = await fetchCatalog({ cache, fetch: first.fetch, protocols: ['chat'] })
+    const initial = await fetchModelsDev({ cache, fetch: first.fetch, protocols: ['chat'] })
 
     const failing = respond(new Response('', { status: 503 }))
-    const stale = await fetchCatalog({ cache, fetch: failing.fetch, protocols: ['chat'], staleOnError: true })
+    const stale = await fetchModelsDev({ cache, fetch: failing.fetch, protocols: ['chat'], staleOnError: true })
     expect(stale).toBe(initial)
 
     const abort = new AbortController()
@@ -114,7 +114,7 @@ describe('fetchCatalog', () => {
       req.signal.throwIfAborted()
       return Response.json(catalog)
     })
-    await expect(fetchCatalog({
+    await expect(fetchModelsDev({
       cache,
       fetch: abortedFetch,
       protocols: ['chat'],

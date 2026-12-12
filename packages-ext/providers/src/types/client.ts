@@ -1,7 +1,7 @@
 import type { Fetch, HttpOptions } from '@xsai/shared'
 
 import type { Protocol } from './models-dev'
-import type { BaseURLInput, Catalog, Provider, Route } from './provider'
+import type { BaseURLInput, Provider, ProvidersData, Route } from './provider'
 
 export type { Fetch, HttpOptions }
 
@@ -79,7 +79,7 @@ export type ProvidersClient<
   TId extends string = string,
   TProtocols extends ProtocolAdapters = ProtocolAdapters,
 > = ModalityMethods<`${TId}/${string}` | (string & {}), TProtocols> & {
-  readonly catalog: Catalog<TId>
+  readonly data: ProvidersData<TId>
   models: (
     providerId: (string & {}) | TId,
     options?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>,

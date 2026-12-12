@@ -3,35 +3,35 @@ import type { Fetch, Promisable } from '@xsai/shared'
 import type { Provider } from '../types'
 import type { NormalizeOptions } from './normalize'
 
-import { normalizeCatalog } from './normalize'
+import { normalizeModelsDev } from './normalize'
 
-export const CATALOG_URL = 'https://models.dev/experimental/v2.0/api.json'
+export const MODELS_DEV_URL = 'https://models.dev/experimental/v2.0/api.json'
 
-export interface CatalogCache {
-  get: () => Promisable<CatalogCacheEntry | undefined>
-  set: (entry: CatalogCacheEntry) => Promisable<void>
-}
-
-export interface CatalogCacheEntry {
-  etag?: string
-  providers: Record<string, Provider>
-}
-
-export interface FetchCatalogOptions extends NormalizeOptions {
-  cache?: CatalogCache
+export interface FetchModelsDevOptions extends NormalizeOptions {
+  cache?: ModelsDevCache
   fetch?: Fetch
   signal?: AbortSignal
   staleOnError?: boolean
   url?: string | URL
 }
 
-export const fetchCatalog = async (options: FetchCatalogOptions = {}): Promise<Record<string, Provider>> => {
+export interface ModelsDevCache {
+  get: () => Promisable<ModelsDevCacheEntry | undefined>
+  set: (entry: ModelsDevCacheEntry) => Promisable<void>
+}
+
+export interface ModelsDevCacheEntry {
+  etag?: string
+  providers: Record<string, Provider>
+}
+
+export const fetchModelsDev = async (options: FetchModelsDevOptions = {}): Promise<Record<string, Provider>> => {
   const cached = options.cache == null ? undefined : await options.cache.get()
-  const url = new URL(options.url ?? CATALOG_URL)
+  const url = new URL(options.url ?? MODELS_DEV_URL)
   if (options.url == null && options.types != null && options.types.length > 0)
     url.searchParams.set('type', options.types.join(','))
 
-  let fresh: CatalogCacheEntry | undefined
+  let fresh: ModelsDevCacheEntry | undefined
   try {
     const request = new Request(url, {
       headers: cached?.etag == null ? undefined : { 'If-None-Match': cached.etag },
@@ -41,7 +41,7 @@ export const fetchCatalog = async (options: FetchCatalogOptions = {}): Promise<R
 
     if (response.status === 304) {
       if (cached == null)
-        throw new Error('Unexpected HTTP 304 without cached catalog')
+        throw new Error('Unexpected HTTP 304 without cached models.dev data')
       return cached.providers
     }
     if (!response.ok)
@@ -49,7 +49,7 @@ export const fetchCatalog = async (options: FetchCatalogOptions = {}): Promise<R
 
     fresh = {
       etag: response.headers.get('etag') ?? undefined,
-      providers: normalizeCatalog(await response.json(), options),
+      providers: normalizeModelsDev(await response.json(), options),
     }
   }
   catch (error) {

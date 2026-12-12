@@ -8,14 +8,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { buildDist } from '../src/build'
 import {
-  buildCatalogData,
+  buildProvidersData,
   renderFullModule,
   renderFullTypes,
   renderIndexModule,
   renderIndexTypes,
   renderProviderModule,
   renderProviderTypes,
-  verifyCatalogData,
+  verifyProvidersData,
 } from '../src/generate'
 
 const rawModel = (id: string, api: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
@@ -112,7 +112,7 @@ describe('providers-data generation', () => {
   }
 
   it('normalizes catalog without descriptions and applies built-in patches', () => {
-    const providers = buildCatalogData(rawCatalog)
+    const providers = buildProvidersData(rawCatalog)
 
     expect(Object.keys(providers)).toEqual(['azure', 'opencode'])
     expect(Object.keys(providers.azure.models)).toEqual(['gpt-5'])
@@ -144,7 +144,7 @@ describe('providers-data generation', () => {
   })
 
   it('preserves upstream auth and query fields over default patches', () => {
-    const providers = buildCatalogData({
+    const providers = buildProvidersData({
       azure: {
         env: [],
         id: 'azure',
@@ -171,7 +171,7 @@ describe('providers-data generation', () => {
   })
 
   it('renders ESM modules and thin declaration files without duplicating data in full.js', () => {
-    const providers = buildCatalogData(rawCatalog)
+    const providers = buildProvidersData(rawCatalog)
     const ids = Object.keys(providers)
 
     expect(renderProviderModule(providers.azure)).toBe(`export default ${JSON.stringify(providers.azure)}\n`)
@@ -189,18 +189,18 @@ describe('providers-data generation', () => {
   })
 
   it('verifies key providers and fails when required providers or routes are missing', () => {
-    const valid = buildCatalogData(validCatalog)
-    expect(() => verifyCatalogData(valid)).not.toThrow()
+    const valid = buildProvidersData(validCatalog)
+    expect(() => verifyProvidersData(valid)).not.toThrow()
 
     const missingOpenAI = { ...valid }
     delete missingOpenAI.openai
-    expect(() => verifyCatalogData(missingOpenAI)).toThrow('missing required provider "openai"')
+    expect(() => verifyProvidersData(missingOpenAI)).toThrow('missing required provider "openai"')
 
     const brokenAnthropic = {
       ...valid,
       anthropic: { ...valid.anthropic, defaults: undefined },
     }
-    expect(() => verifyCatalogData(brokenAnthropic)).toThrow('provider "anthropic" is missing default "messages" route')
+    expect(() => verifyProvidersData(brokenAnthropic)).toThrow('provider "anthropic" is missing default "messages" route')
   })
 
   it('caches ETag, skips on 304, and falls back to previous build on errors or failed verification', async () => {

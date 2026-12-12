@@ -1,6 +1,5 @@
 import type {
   BaseURLInput,
-  Catalog,
   HeadersInput,
   Modality,
   ModelCallOptions,
@@ -11,6 +10,7 @@ import type {
   ProviderInput,
   ProviderOptions,
   ProvidersClient,
+  ProvidersData,
   ProvidersOptions,
   ResolveRouteOptions,
 } from '../types'
@@ -161,7 +161,7 @@ export const createProviders = <
   TId extends string = string,
   TProtocols extends ProtocolAdapters = ProtocolAdapters,
 >(
-  catalog: Catalog<TId>,
+  data: ProvidersData<TId>,
   options: ProvidersOptions<TProtocols> = {},
   loadProtocols?: ProtocolLoader,
 ): ProvidersClient<TId, TProtocols> => {
@@ -172,7 +172,7 @@ export const createProviders = <
     if (existing != null)
       return existing
 
-    const entry = Object.hasOwn(catalog, providerId) ? catalog[providerId as TId] : undefined
+    const entry = Object.hasOwn(data, providerId) ? data[providerId as TId] : undefined
     if (entry == null)
       throw new Error(`Unknown provider "${providerId}"`)
 
@@ -206,7 +206,7 @@ export const createProviders = <
     }
 
   const client: Record<string, unknown> = {
-    catalog,
+    data,
     models: (providerId: (string & {}) | TId, call?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>) =>
       getClient(providerId).models(call),
     resolve: (spec: string, call: ResolveRouteOptions) => {

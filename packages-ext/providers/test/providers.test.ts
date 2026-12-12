@@ -1,5 +1,5 @@
 /* eslint-disable no-template-curly-in-string */
-import type { Catalog, HttpOptions } from '../src/core'
+import type { HttpOptions, ProvidersData } from '../src/core'
 
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
@@ -15,7 +15,7 @@ const makeLanguage = (protocol: string) =>
 const makeImage = (options: HttpOptions): FakeImageModel => ({ kind: 'image', options })
 const makeCatalog = (options: Omit<HttpOptions, 'extraBody' | 'model' | 'path'>): FakeCatalog => ({ kind: 'catalog', options })
 
-const catalog: Catalog<'ollama' | 'openai' | 'opencode-go' | 'openrouter'> = {
+const data: ProvidersData<'ollama' | 'openai' | 'opencode-go' | 'openrouter'> = {
   'ollama': { baseURL: 'http://localhost:11434/v1/' },
   'openai': {
     defaults: {
@@ -101,7 +101,7 @@ describe('createProviders (core)', () => {
       OPENROUTER_API_KEY: 'sk-openrouter',
     }
 
-    const { image, models, text } = createProviders(catalog, {
+    const { image, models, text } = createProviders(data, {
       apiKey: p => p.env.map(name => keys[name]).find(Boolean),
       protocols: {
         image: { generations: makeImage },
@@ -156,7 +156,7 @@ describe('createProviders (core)', () => {
   })
 
   it('throws clear errors for malformed identifiers or unknown providers', () => {
-    const { text } = createProviders(catalog, {
+    const { text } = createProviders(data, {
       protocols: { text: { chat: makeLanguage('chat') } },
     })
 

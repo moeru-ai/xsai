@@ -12,8 +12,6 @@ import type {
 
 export type BaseURLInput = Partial<Record<Protocol, string | URL>> | string | URL
 
-export type Catalog<TId extends string = string> = Record<TId, ProviderInput>
-
 export interface Model {
   capabilities?: ModelCapabilities
   cost?: ModelCost
@@ -44,6 +42,8 @@ export interface ProviderEndpoint {
 }
 
 export type ProviderInput<TModel extends string = string> = Provider<TModel> | ProviderEndpoint
+
+export type ProvidersData<TId extends string = string> = Record<TId, ProviderInput>
 
 export interface Route {
   auth?: RouteAuth

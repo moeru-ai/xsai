@@ -135,7 +135,7 @@ export const computeDefaults = (models: Record<string, Model>): Provider['defaul
   return Object.keys(defaults).length === 0 ? undefined : defaults
 }
 
-export const normalizeCatalog = (catalog: unknown, options: NormalizeOptions = {}): Record<string, Provider> => {
+export const normalizeModelsDev = (data: unknown, options: NormalizeOptions = {}): Record<string, Provider> => {
   const allowedProtocols = options.protocols == null ? undefined : new Set(options.protocols)
   const allowedTypes = options.types == null ? undefined : new Set(options.types)
   const patches = options.patches === false
@@ -145,7 +145,7 @@ export const normalizeCatalog = (catalog: unknown, options: NormalizeOptions = {
       : { ...DEFAULT_PATCHES, ...options.patches }
 
   const providers: Record<string, Provider> = {}
-  for (const [, raw] of Object.entries(catalog as Record<string, RawProvider>).toSorted(([a], [b]) => a.localeCompare(b))) {
+  for (const [, raw] of Object.entries(data as Record<string, RawProvider>).toSorted(([a], [b]) => a.localeCompare(b))) {
     const patch = patches[raw.id]
     const models: Record<string, Model> = {}
     for (const [, rawModel] of Object.entries(raw.models).toSorted(([a], [b]) => a.localeCompare(b))) {

@@ -52,14 +52,14 @@ const fallback = text('gpt-5', {
 
 ## Create multiple providers
 
-Call `createProviders(catalog, options?)` when your application uses many providers from one catalog.
+Call `createProviders(data, options?)` when your application uses many providers from one map.
 Pass each model as `provider/model`.
 The router splits the string on the first slash, so model IDs with slashes work without escaping.
 
 ```ts
-import type { Catalog } from '@xsai-ext/providers'
+import type { ProvidersData } from '@xsai-ext/providers'
 
-declare const allData: Catalog
+declare const allData: ProvidersData
 // ---cut---
 import { createProviders } from '@xsai-ext/providers'
 import { generateText } from 'xsai'
@@ -140,23 +140,23 @@ const google = createProvider(googleData, {
 const model = google.text('gemini-2.5-pro', { protocol: 'interactions' })
 ```
 
-## Fetch the live catalog
+## Fetch live models.dev data
 
-Call `fetchCatalog(options?)` to download and normalize the models.dev v2 catalog at runtime.
+Call `fetchModelsDev(options?)` to download and normalize the models.dev v2 data at runtime.
 The function uses standard Web `fetch` and `URL` with no file system code.
 Pass `cache` with `get` and `set` methods to reuse ETag responses across runs.
-If you set `staleOnError` to `true`, `fetchCatalog` returns the cached providers when a network or HTTP error occurs.
-If the abort signal stops the request, `fetchCatalog` still throws the abort error.
+If you set `staleOnError` to `true`, `fetchModelsDev` returns the cached providers when a network or HTTP error occurs.
+If the abort signal stops the request, `fetchModelsDev` still throws the abort error.
 
 ```ts
-import { createProviders, fetchCatalog } from '@xsai-ext/providers'
+import { createProviders, fetchModelsDev } from '@xsai-ext/providers'
 
-const catalog = await fetchCatalog({
+const data = await fetchModelsDev({
   protocols: ['responses', 'messages', 'chat'],
   types: ['chat'],
 })
 
-const { text } = createProviders(catalog, {
+const { text } = createProviders(data, {
   apiKey: provider => provider.env.map(name => process.env[name]).find(Boolean),
 })
 ```
@@ -166,9 +166,9 @@ const { text } = createProviders(catalog, {
 `createProvider(input, options?)` accepts a `Provider` or `{ baseURL, id?, name? }`.
 The `options` object accepts `apiKey`, `baseURL`, `extraBody`, `fetch`, `headers`, `protocols`, and `variables`.
 
-`createProviders(catalog, options?)` accepts `Record<string, Provider | ProviderEndpoint>`.
+`createProviders(data, options?)` accepts `Record<string, Provider | ProviderEndpoint>`.
 In `options`, `apiKey`, `baseURL`, and `headers` can be values or functions that receive the resolved `Provider`.
 
-`fetchCatalog(options?)` accepts `cache`, `description`, `fetch`, `patches`, `protocols`, `signal`, `staleOnError`, `types`, and `url`.
-`normalizeCatalog(raw, options?)` normalizes a raw models.dev v2 object without making a network request.
+`fetchModelsDev(options?)` accepts `cache`, `description`, `fetch`, `patches`, `protocols`, `signal`, `staleOnError`, `types`, and `url`.
+`normalizeModelsDev(raw, options?)` normalizes a raw models.dev v2 object without making a network request.
 `resolveRoute(provider, model, options)` resolves one route and returns `{ options, protocol, route }`.

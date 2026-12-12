@@ -10,7 +10,6 @@ import type {
 
 import type {
   Adapter,
-  Catalog,
   Modality,
   ModelCatalogAdapter,
   ProtocolAdapters,
@@ -18,6 +17,7 @@ import type {
   ProviderInput,
   ProviderOptions,
   ProvidersClient,
+  ProvidersData,
   ProvidersOptions,
 } from './types'
 
@@ -27,9 +27,9 @@ import { createProvider as createCoreProvider, createProviders as createCoreProv
 export type * from './types'
 export { discoverProtocols } from './utils/discover'
 export type { ModuleImporter } from './utils/discover'
-export { CATALOG_URL, fetchCatalog } from './utils/fetch'
-export type { CatalogCache, CatalogCacheEntry, FetchCatalogOptions } from './utils/fetch'
-export { computeDefaults, DEFAULT_PATCHES, normalizeCatalog, normalizeProtocol, PROTOCOL_MAP } from './utils/normalize'
+export { fetchModelsDev, MODELS_DEV_URL } from './utils/fetch'
+export type { FetchModelsDevOptions, ModelsDevCache, ModelsDevCacheEntry } from './utils/fetch'
+export { computeDefaults, DEFAULT_PATCHES, normalizeModelsDev, normalizeProtocol, PROTOCOL_MAP } from './utils/normalize'
 export type { NormalizeOptions } from './utils/normalize'
 export { resolveRoute } from './utils/route'
 
@@ -66,7 +66,7 @@ export const createProviders = <
   TId extends string = string,
   TProtocols extends ProtocolAdapters = DefaultProtocols,
 >(
-  catalog: Catalog<TId>,
+  data: ProvidersData<TId>,
   options?: ProvidersOptions<TProtocols>,
 ): ProvidersClient<TId, MergedProtocols<TProtocols>> =>
-  createCoreProviders(catalog, options, discoverProtocols) as ProvidersClient<TId, MergedProtocols<TProtocols>>
+  createCoreProviders(data, options, discoverProtocols) as ProvidersClient<TId, MergedProtocols<TProtocols>>

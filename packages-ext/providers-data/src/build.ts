@@ -3,10 +3,10 @@ import type { Fetch, Provider } from '@xsai-ext/providers/core'
 import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-import { CATALOG_URL } from '@xsai-ext/providers/core'
+import { MODELS_DEV_URL } from '@xsai-ext/providers/core'
 
 import {
-  buildCatalogData,
+  buildProvidersData,
   DEFAULT_TYPES,
   renderFullModule,
   renderFullTypes,
@@ -14,7 +14,7 @@ import {
   renderIndexTypes,
   renderProviderModule,
   renderProviderTypes,
-  verifyCatalogData,
+  verifyProvidersData,
 } from './generate'
 
 export interface BuildDistOptions {
@@ -64,11 +64,11 @@ const writeDist = async (distDir: string, providers: Record<string, Provider>): 
   }
 }
 
-const fetchRemoteCatalog = async (
+const fetchRemoteModelsDev = async (
   etag: string | undefined,
   fetchFn: Fetch,
 ): Promise<{ etag?: string, notModified: false, raw: unknown } | { etag?: string, notModified: true }> => {
-  const url = new URL(CATALOG_URL)
+  const url = new URL(MODELS_DEV_URL)
   url.searchParams.set('type', DEFAULT_TYPES.join(','))
   const request = new Request(url, {
     headers: etag == null ? undefined : { 'If-None-Match': etag },
@@ -91,9 +91,9 @@ export const buildDist = async (options: BuildDistOptions): Promise<BuildDistRes
 
   if (inputFile != null) {
     const raw: unknown = JSON.parse(await readFile(inputFile, 'utf8'))
-    const providers = buildCatalogData(raw)
+    const providers = buildProvidersData(raw)
     if (verify)
-      verifyCatalogData(providers)
+      verifyProvidersData(providers)
     await writeDist(distDir, providers)
     const providerIds = Object.keys(providers)
     const modelCount = Object.values(providers).reduce((sum, p) => sum + Object.keys(p.models).length, 0)
@@ -102,13 +102,13 @@ export const buildDist = async (options: BuildDistOptions): Promise<BuildDistRes
 
   try {
     const cachedEtag = hasPreviousBuild ? await readEtag(etagFile) : undefined
-    const fetched = await fetchRemoteCatalog(cachedEtag, fetchFn)
+    const fetched = await fetchRemoteModelsDev(cachedEtag, fetchFn)
     if (fetched.notModified)
       return { etag: cachedEtag, status: 'skipped' }
 
-    const providers = buildCatalogData(fetched.raw)
+    const providers = buildProvidersData(fetched.raw)
     if (verify)
-      verifyCatalogData(providers)
+      verifyProvidersData(providers)
     await writeDist(distDir, providers)
     if (fetched.etag != null) {
       await mkdir(dirname(etagFile), { recursive: true })

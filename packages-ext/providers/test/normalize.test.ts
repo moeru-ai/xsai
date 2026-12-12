@@ -1,7 +1,7 @@
 /* eslint-disable no-template-curly-in-string */
 import { describe, expect, it } from 'vitest'
 
-import { computeDefaults, normalizeCatalog, normalizeProtocol } from '../src'
+import { computeDefaults, normalizeModelsDev, normalizeProtocol } from '../src'
 
 const rawModel = (id: string, extra: Record<string, unknown> = {}) => ({
   api: Object.fromEntries([
@@ -30,9 +30,9 @@ describe('normalizeProtocol', () => {
   })
 })
 
-describe('normalizeCatalog', () => {
+describe('normalizeModelsDev', () => {
   it('normalizes wire keys, declarative route fields, default patches, and template variables', () => {
-    const catalog = normalizeCatalog({
+    const catalog = normalizeModelsDev({
       azure: {
         doc: 'https://azure.example.com',
         env: ['AZURE_API_KEY', 'AZURE_RESOURCE'],
@@ -104,7 +104,7 @@ describe('normalizeCatalog', () => {
       },
     }
 
-    const filtered = normalizeCatalog(raw, {
+    const filtered = normalizeModelsDev(raw, {
       description: false,
       protocols: ['responses'],
       types: ['chat'],
@@ -126,7 +126,7 @@ describe('normalizeCatalog', () => {
       },
     }
 
-    expect(normalizeCatalog(raw, { protocols: ['speech'] })).toEqual({})
+    expect(normalizeModelsDev(raw, { protocols: ['speech'] })).toEqual({})
   })
 
   it('computes defaults using most common route per protocol, ordered by native protocol frequency', () => {
