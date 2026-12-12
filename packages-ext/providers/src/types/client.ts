@@ -1,7 +1,7 @@
 import type { Fetch, HttpOptions } from '@xsai/shared'
 
 import type { Protocol } from './models-dev'
-import type { BaseURLInput, Modality, Provider, ProviderModelId, ProviderModels, ProvidersData, Route } from './provider'
+import type { BaseURLInput, Modality, Provider, ProviderModelId, ProviderModels, providersBulk, ProvidersData, Route } from './provider'
 
 declare module '@xsai/shared' {
   interface XSAIErrorCauseMap {
@@ -72,6 +72,9 @@ export type ProviderClient<
   resolve: (model: ProviderModelId<TModels> | (string & {}), options: ResolveRouteOptions) => ResolvedRoute
 }
 
+export type ProviderEntryModels<TEntry>
+  = TEntry extends Provider<infer TModels> ? TModels : ProviderModels
+
 export interface ProviderOptions<TProtocols extends ProtocolAdapters = ProtocolAdapters> {
   apiKey?: ApiKeyInput
   baseURL?: BaseURLInput
@@ -91,6 +94,12 @@ export type ProvidersClient<
     providerId: (keyof TData & string) | (string & {}),
     options?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>,
   ) => ModelCatalogReturn<TProtocols['models']>
+  provider: <TId extends (keyof TData & string) | (string & {})>(
+    providerId: TId,
+  ) => ProviderClient<
+    TId extends keyof TData ? ProviderEntryModels<TData[TId]> : ProviderModels,
+    TProtocols
+  >
   resolve: (model: ProvidersModelId<TData> | (string & {}), options: ResolveRouteOptions) => ResolvedRoute
 }
 
@@ -101,13 +110,19 @@ export type ProvidersModalityMethods<TData extends ProvidersData, TProtocols ext
   ) => ProtocolReturn<TProtocols[K]>
 }
 
-export type ProvidersModalityModel<TData extends ProvidersData, K extends Modality> = {
-  [TId in keyof TData & string]: `${TId}/${TData[TId] extends Provider<infer TModels> ? ModalityModel<TModels, K> : string}`
-}[keyof TData & string]
+export type ProvidersModalityModel<TData extends ProvidersData, K extends Modality>
+  = typeof providersBulk extends keyof TData
+    ? `${keyof TData & string}/${string}`
+    : {
+        [TId in keyof TData & string]: `${TId}/${TData[TId] extends Provider<infer TModels> ? ModalityModel<TModels, K> : string}`
+      }[keyof TData & string]
 
-export type ProvidersModelId<TData extends ProvidersData> = {
-  [TId in keyof TData & string]: `${TId}/${TData[TId] extends Provider<infer TModels> ? ProviderModelId<TModels> : string}`
-}[keyof TData & string]
+export type ProvidersModelId<TData extends ProvidersData>
+  = typeof providersBulk extends keyof TData
+    ? `${keyof TData & string}/${string}`
+    : {
+        [TId in keyof TData & string]: `${TId}/${TData[TId] extends Provider<infer TModels> ? ProviderModelId<TModels> : string}`
+      }[keyof TData & string]
 
 export interface ProvidersOptions<TProtocols extends ProtocolAdapters = ProtocolAdapters> {
   apiKey?: ((provider: Provider) => string | undefined) | string

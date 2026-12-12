@@ -213,6 +213,7 @@ export const createProviders = <
     data,
     models: (providerId: (keyof TData & string) | (string & {}), call?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>) =>
       getClient(providerId).models(call),
+    provider: getClient,
     resolve: (spec: string, call: ResolveRouteOptions) => {
       const [providerId, modelId] = splitSpec(spec)
       return getClient(providerId).resolve(modelId, call)

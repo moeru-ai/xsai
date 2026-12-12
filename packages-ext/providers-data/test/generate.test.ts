@@ -182,10 +182,13 @@ describe('providers-data generation', () => {
     const fullJs = renderFullModule(ids)
     expect(fullJs).toContain('import p0 from \'./providers/azure.js\'')
     expect(fullJs).toContain('"azure": p0,')
-    expect(renderFullTypes(providers)).toContain('export type ProviderId = "azure" | "opencode"')
+    const fullDts = renderFullTypes(providers)
+    expect(fullDts).toContain('export type ProviderId = "azure" | "opencode"')
+    expect(fullDts).toContain('"azure": typeof p0')
+    expect(fullDts).toContain('readonly [providersBulk]?: true')
 
     expect(renderIndexModule(ids)).toContain('export const providerIds = ["azure","opencode"]')
-    expect(renderIndexTypes()).toContain('export declare const providers: Record<ProviderId, Provider>')
+    expect(renderIndexTypes()).toContain('export declare const providers: Providers')
   })
 
   it('verifies key providers and fails when required providers or routes are missing', () => {

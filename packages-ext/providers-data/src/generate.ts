@@ -119,11 +119,18 @@ export const renderFullModule = (providerIds: readonly string[]): string => {
 
 export const renderFullTypes = (providers: Record<string, Provider>): string => {
   const ids = Object.keys(providers)
+  const imports = ids.map((id, index) => `import type p${index} from './providers/${id}.js'`)
+  const entries = ids.map((id, index) => `  ${JSON.stringify(id)}: typeof p${index}`)
   return [
-    'import type { Provider } from \'@xsai-ext/providers/core\'',
+    'import type { providersBulk } from \'@xsai-ext/providers/core\'',
+    ...imports,
     '',
     `export type ProviderId = ${literalUnion(ids)}`,
-    'declare const providers: Record<ProviderId, Provider>',
+    'export type Providers = {',
+    '  readonly [providersBulk]?: true',
+    ...entries,
+    '}',
+    'declare const providers: Providers',
     'export default providers',
     '',
   ].join('\n')
@@ -136,11 +143,10 @@ export const renderIndexModule = (providerIds: readonly string[]): string => [
 ].join('\n')
 
 export const renderIndexTypes = (): string => [
-  'import type { Provider } from \'@xsai-ext/providers/core\'',
-  'import type { ProviderId } from \'./full.js\'',
+  'import type { ProviderId, Providers } from \'./full.js\'',
   '',
-  'export type { ProviderId }',
+  'export type { ProviderId, Providers }',
   'export declare const providerIds: readonly ProviderId[]',
-  'export declare const providers: Record<ProviderId, Provider>',
+  'export declare const providers: Providers',
   '',
 ].join('\n')

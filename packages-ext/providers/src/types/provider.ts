@@ -16,6 +16,8 @@ export type Modality = 'decision' | 'embed' | 'image' | 'speech' | 'text' | 'tra
 
 export declare const providerModels: unique symbol
 
+export declare const providersBulk: unique symbol
+
 export interface Model {
   capabilities?: ModelCapabilities
   cost?: ModelCost

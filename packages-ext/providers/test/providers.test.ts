@@ -187,5 +187,11 @@ describe('createProviders (core)', () => {
     expectTypeOf(composed.text).parameter(0).toEqualTypeOf<'anthropic/claude-4' | 'openai/gpt-5' | `ollama/${string}` | (string & {})>()
     expectTypeOf(composed.embed).parameter(0).toEqualTypeOf<'openai/text-embedding-3-small' | `ollama/${string}` | (string & {})>()
     expectTypeOf(composed.models).parameter(0).toEqualTypeOf<'anthropic' | 'ollama' | 'openai' | (string & {})>()
+
+    const openaiClient = composed.provider('openai')
+    expect(composed.provider('openai')).toBe(openaiClient)
+    expectTypeOf(openaiClient.text).parameter(0).toEqualTypeOf<'gpt-5' | (string & {})>()
+    expectTypeOf(openaiClient.embed).parameter(0).toEqualTypeOf<'text-embedding-3-small' | (string & {})>()
+    expect(openaiClient.text('gpt-5').options.model).toBe('gpt-5')
   })
 })

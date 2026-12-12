@@ -64,13 +64,16 @@ declare const allData: ProvidersData
 import { createProviders } from '@xsai-ext/providers'
 import { generateText } from 'xsai'
 
-const { text } = createProviders(allData, {
+const all = createProviders(allData, {
   apiKey: provider => provider.env.map(name => process.env[name]).find(Boolean),
 })
 
-await generateText(text('openai/gpt-5'), { input: 'Hello.' })
-await generateText(text('opencode-go/claude-sonnet-4'), { input: 'Hello.' })
-await generateText(text('openrouter/anthropic/claude-sonnet-4'), { input: 'Hello.' })
+await generateText(all.text('openai/gpt-5'), { input: 'Hello.' })
+await generateText(all.text('opencode-go/claude-sonnet-4'), { input: 'Hello.' })
+await generateText(all.text('openrouter/anthropic/claude-sonnet-4'), { input: 'Hello.' })
+
+const openai = all.provider('openai')
+await generateText(openai.text('gpt-5'), { input: 'Hello.' })
 ```
 
 For `opencode` and `opencode-go`, `createProvider` generates one random UUIDv4 for the `OPENCODE_SESSION` variable.
