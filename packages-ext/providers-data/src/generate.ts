@@ -67,29 +67,35 @@ const literalUnion = (ids: readonly string[]): string =>
 export const renderProviderModule = (provider: Provider): string =>
   `export default ${JSON.stringify(provider)}\n`
 
-const TYPE_TO_MODALITY: Partial<Record<ModelType, Modality>> = {
+const PROTOCOL_TO_MODALITY: Partial<Record<Protocol, Modality>> = {
   chat: 'text',
-  decision: 'decision',
-  embedding: 'embed',
-  image: 'image',
+  decisions: 'decision',
+  embeddings: 'embed',
+  generations: 'image',
+  interactions: 'text',
+  messages: 'text',
+  responses: 'text',
   speech: 'speech',
-  transcription: 'transcription',
+  systemone: 'decision',
+  transcriptions: 'transcription',
 }
 
 export const renderProviderTypes = (provider: Provider): string => {
-  const byModality: Partial<Record<Modality, string[]>> = {}
+  const byModality: Partial<Record<Modality, Set<string>>> = {}
   for (const [id, model] of Object.entries(provider.models)) {
-    const modality = TYPE_TO_MODALITY[model.type]
-    if (modality == null)
-      continue
-    const list = byModality[modality] ?? []
-    list.push(id)
-    byModality[modality] = list
+    for (const protocol of Object.keys(model.routes)) {
+      const modality = PROTOCOL_TO_MODALITY[protocol]
+      if (modality == null)
+        continue
+      const set = byModality[modality] ?? new Set<string>()
+      set.add(id)
+      byModality[modality] = set
+    }
   }
 
-  const entries = (Object.entries(byModality) as [Modality, string[]][])
+  const entries = (Object.entries(byModality) as [Modality, Set<string>][])
     .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(([modality, ids]) => `  ${modality}: ${literalUnion(ids)}`)
+    .map(([modality, ids]) => `  ${modality}: ${literalUnion([...ids])}`)
 
   const typeArg = entries.length === 0
     ? '{}'

@@ -68,8 +68,8 @@ export type MergedProtocols<TProtocols extends ProtocolAdapters> = {
 }
 
 type FallbackModel<TSub, TUmbrella>
-  = 0 extends (1 & TSub)
-    ? 0 extends (1 & TUmbrella) ? unknown : TUmbrella
+  = unknown extends TSub
+    ? unknown extends TUmbrella ? unknown : TUmbrella
     : TSub
 
 export const createProvider = <
