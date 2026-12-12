@@ -129,6 +129,38 @@ describe('normalizeModelsDev', () => {
     expect(normalizeModelsDev(raw, { protocols: ['speech'] })).toEqual({})
   })
 
+  it('drops non-OpenAI audio routes via default excludeProtocols patches', () => {
+    const normalized = normalizeModelsDev({
+      elevenlabs: {
+        env: ['ELEVENLABS_API_KEY'],
+        id: 'elevenlabs',
+        models: {
+          'eleven-v3': rawModel('eleven-v3', {
+            api: { speech: { base_url: 'https://api.elevenlabs.io' } },
+            type: 'speech',
+          }),
+        },
+        name: 'ElevenLabs',
+      },
+      google: {
+        env: ['GOOGLE_API_KEY'],
+        id: 'google',
+        models: {
+          'gemini-2.5-pro': rawModel('gemini-2.5-pro'),
+          'gemini-tts': rawModel('gemini-tts', {
+            api: { speech: { base_url: 'https://generativelanguage.googleapis.com/v1beta' } },
+            type: 'speech',
+          }),
+        },
+        name: 'Google',
+      },
+    })
+
+    expect(normalized.elevenlabs).toBeUndefined()
+    expect(Object.keys(normalized.google.models)).toEqual(['gemini-2.5-pro'])
+    expect(normalized.google.defaults?.speech).toBeUndefined()
+  })
+
   it('computes defaults using most common route per protocol, ordered by native protocol frequency', () => {
     const models = {
       a: {

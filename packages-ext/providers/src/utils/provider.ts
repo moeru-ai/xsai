@@ -94,7 +94,7 @@ export const createProvider = <
 ): ProviderClient<TModels, TProtocols> => {
   const { baseURL: endpointBaseURL, provider } = normalizeInput(input)
   const providerBaseURL = mergeBaseURL(endpointBaseURL, options.baseURL)
-  const opencodeSession = crypto.randomUUID()
+  const opencodeSession = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
 
   const toRouteOptions = (call: ModelCallOptions = {}) => ({
     apiKey: call.apiKey ?? options.apiKey,

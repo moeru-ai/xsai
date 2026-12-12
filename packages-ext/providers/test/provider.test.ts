@@ -225,7 +225,7 @@ describe('createProvider (core)', () => {
     })
   })
 
-  it('falls back to a stable per-provider UUIDv4 for OPENCODE_SESSION when not provided', () => {
+  it('falls back to a stable per-provider random string for OPENCODE_SESSION when not provided', () => {
     const opencode: Provider = {
       defaults: {
         messages: {
@@ -246,7 +246,7 @@ describe('createProvider (core)', () => {
     })
     const first = client.text('claude-4').options.headers?.['x-opencode-session']
     const second = client.text('claude-4').options.headers?.['x-opencode-session']
-    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
+    expect(first).toMatch(/^[a-z0-9]+$/)
     expect(second).toBe(first)
 
     const overridden = client.text('claude-4', { variables: { OPENCODE_SESSION: 'custom-session' } })

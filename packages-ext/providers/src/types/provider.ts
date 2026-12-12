@@ -75,6 +75,7 @@ export type RouteDefaults = Omit<Route, 'protocol'>
 
 export interface RoutePatch {
   auth?: RouteAuth
+  excludeProtocols?: readonly Protocol[]
   headers?: Record<string, string>
   query?: Record<string, string>
 }

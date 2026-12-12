@@ -19,10 +19,26 @@ export interface NormalizeOptions {
   types?: readonly ModelType[]
 }
 
+const EXCLUDE_AUDIO_PROTOCOLS: readonly Protocol[] = ['speech', 'transcriptions']
+
 export const DEFAULT_PATCHES: Readonly<Partial<Record<string, RoutePatch>>> = {
+  'alibaba': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'alibaba-token-plan': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'alibaba-token-plan-cn': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
   'azure': { auth: { header: 'api-key', prefix: '' } },
+  'cohere': { excludeProtocols: ['transcriptions'] },
+  'elevenlabs': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'google': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'google-vertex': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'minimax': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'minimax-cn': { excludeProtocols: EXCLUDE_AUDIO_PROTOCOLS },
+  'minimax-cn-coding-plan': { excludeProtocols: ['speech'] },
+  'minimax-coding-plan': { excludeProtocols: ['speech'] },
   'opencode': { headers: { 'x-opencode-session': '${OPENCODE_SESSION}' } },
   'opencode-go': { headers: { 'x-opencode-session': '${OPENCODE_SESSION}' } },
+  'stepfun-ai': { excludeProtocols: ['transcriptions'] },
+  'stepfun-ai-step-plan': { excludeProtocols: ['transcriptions'] },
+  'stepfun-step-plan': { excludeProtocols: ['transcriptions'] },
 }
 
 export const PROTOCOL_MAP: Record<string, KnownProtocol> = {
@@ -72,14 +88,17 @@ const normalizeModel = (
   if (allowedTypes != null && !allowedTypes.has(raw.type))
     return undefined
 
+  const excludedProtocols = patch?.excludeProtocols == null ? undefined : new Set(patch.excludeProtocols)
   const routes: Partial<Record<Protocol, Route>> = {}
   for (const [key, value] of Object.entries(raw.api)) {
     const protocol = normalizeProtocol(key)
+    if (excludedProtocols?.has(protocol) === true)
+      continue
     if (allowedProtocols == null || allowedProtocols.has(protocol))
       routes[protocol] = normalizeRoute(protocol, value, patch)
   }
 
-  if (allowedProtocols != null && Object.keys(routes).length === 0)
+  if ((allowedProtocols != null || excludedProtocols != null) && Object.keys(routes).length === 0)
     return undefined
 
   return {
@@ -153,7 +172,7 @@ export const normalizeModelsDev = (data: unknown, options: NormalizeOptions = {}
       if (model != null)
         models[model.id] = model
     }
-    if ((allowedProtocols != null || allowedTypes != null) && Object.keys(models).length === 0)
+    if ((allowedProtocols != null || allowedTypes != null || patch?.excludeProtocols != null) && Object.keys(models).length === 0)
       continue
     providers[raw.id] = {
       defaults: computeDefaults(models),
