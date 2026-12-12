@@ -11,7 +11,6 @@ import {
   renderProviderModule,
   renderProviderTypes,
 } from '../src/generate'
-import { applyProviderData } from '../src/patches'
 
 const rawModel = (id: string, api: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
   api,
@@ -52,10 +51,10 @@ describe('providers-data generation', () => {
     },
   }
 
-  it('normalizes catalog without descriptions, applies declarative patches, and appends extra providers', () => {
+  it('normalizes catalog without descriptions and applies built-in patches', () => {
     const providers = buildCatalogData(rawCatalog)
 
-    expect(Object.keys(providers)).toEqual(['azure', 'featherless', 'litellm', 'ollama', 'opencode'])
+    expect(Object.keys(providers)).toEqual(['azure', 'opencode'])
     expect(Object.keys(providers.azure.models)).toEqual(['gpt-5'])
     expect(Object.keys(providers.azure.models['gpt-5'].routes)).toEqual(['responses'])
     expect(providers.azure.models['gpt-5'].description).toBeUndefined()
@@ -84,39 +83,24 @@ describe('providers-data generation', () => {
     })
   })
 
-  it('preserves upstream fields over patches and skips extra providers already present upstream', () => {
-    const providers = applyProviderData({
+  it('preserves upstream auth and query fields over default patches', () => {
+    const providers = buildCatalogData({
       azure: {
         env: [],
         id: 'azure',
         models: {
-          'gpt-5': {
-            id: 'gpt-5',
-            name: 'GPT-5',
-            routes: {
-              responses: {
-                auth: { header: 'x-upstream-auth', prefix: 'Custom ' },
-                baseURL: 'https://${resource}.openai.azure.com/openai/v1/',
-                protocol: 'responses',
-                query: { 'api-version': '2026-01-01' },
-              },
+          'gpt-5': rawModel('gpt-5', {
+            responses: {
+              auth: { header: 'x-upstream-auth', prefix: 'Custom ' },
+              base_url: 'https://${resource}.openai.azure.com/openai/v1/',
+              query: { 'api-version': '2026-01-01' },
             },
-            type: 'chat',
-          },
+          }),
         },
         name: 'Azure',
       },
-      ollama: {
-        env: [],
-        id: 'ollama',
-        models: {},
-        name: 'Upstream Ollama',
-      },
-    }, {
-      extra: [{ env: [], id: 'ollama', models: {}, name: 'Local Ollama' }],
     })
 
-    expect(providers.ollama.name).toBe('Upstream Ollama')
     expect(providers.azure.models['gpt-5'].routes.responses?.auth).toEqual({
       header: 'x-upstream-auth',
       prefix: 'Custom ',
@@ -132,14 +116,15 @@ describe('providers-data generation', () => {
 
     expect(renderProviderModule(providers.azure)).toBe(`export default ${JSON.stringify(providers.azure)}\n`)
     expect(renderProviderTypes(providers.azure)).toContain('declare const provider: Provider<"gpt-5">')
-    expect(renderProviderTypes(providers.ollama)).toContain('declare const provider: Provider<never>')
+    expect(renderProviderTypes({ env: [], id: 'empty', models: {}, name: 'Empty' }))
+      .toContain('declare const provider: Provider<never>')
 
     const fullJs = renderFullModule(ids)
     expect(fullJs).toContain('import p0 from \'./providers/azure.js\'')
     expect(fullJs).toContain('"azure": p0,')
-    expect(renderFullTypes(providers)).toContain('export type ProviderId = "azure" | "featherless" | "litellm" | "ollama" | "opencode"')
+    expect(renderFullTypes(providers)).toContain('export type ProviderId = "azure" | "opencode"')
 
-    expect(renderIndexModule(ids)).toContain('export const providerIds = ["azure","featherless","litellm","ollama","opencode"]')
+    expect(renderIndexModule(ids)).toContain('export const providerIds = ["azure","opencode"]')
     expect(renderIndexTypes()).toContain('export declare const providers: Record<ProviderId, Provider>')
   })
 })

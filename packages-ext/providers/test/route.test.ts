@@ -5,47 +5,78 @@ import { describe, expect, it } from 'vitest'
 
 import { resolveRoute } from '../src'
 
-const openai: Provider<'gpt-5'> = {
+const gateway: Provider<'claude-4' | 'gpt-5'> = {
   defaults: {
-    chat: { baseURL: 'https://api.openai.com/v1/' },
-    responses: { baseURL: 'https://api.openai.com/v1/' },
+    chat: { baseURL: 'https://gw.example.com/openai/v1/' },
+    messages: { baseURL: 'https://gw.example.com/anthropic/v1/' },
+    responses: { baseURL: 'https://gw.example.com/openai/v1/' },
   },
-  env: ['OPENAI_API_KEY'],
-  id: 'openai',
+  env: ['GW_API_KEY'],
+  id: 'gateway',
   models: {
+    'claude-4': {
+      id: 'claude-4',
+      name: 'Claude 4',
+      routes: Object.fromEntries([
+        ['messages', { baseURL: 'https://gw.example.com/anthropic/v1/', protocol: 'messages' }],
+        ['chat', { baseURL: 'https://gw.example.com/openai/v1/', protocol: 'chat' }],
+      ]),
+      type: 'chat',
+    },
     'gpt-5': {
       id: 'gpt-5',
       name: 'GPT-5',
-      routes: {
-        chat: { baseURL: 'https://api.openai.com/v1/', protocol: 'chat' },
-        responses: { baseURL: 'https://api.openai.com/v1/', path: 'responses/v2', protocol: 'responses' },
-      },
+      routes: Object.fromEntries([
+        ['responses', { baseURL: 'https://gw.example.com/openai/v1/', path: 'responses/v2', protocol: 'responses' }],
+        ['chat', { baseURL: 'https://gw.example.com/openai/v1/', protocol: 'chat' }],
+      ]),
       type: 'chat',
     },
   },
-  name: 'OpenAI',
+  name: 'Gateway',
 }
 
 describe('resolveRoute', () => {
-  it('picks the first matching protocol in caller order and falls back to defaults for unknown models', () => {
-    const first = resolveRoute(openai, 'gpt-5', {
+  it('prefers model-native protocol order and falls back to defaults for unknown models', () => {
+    // Caller lists `chat` first, but `claude-4` declares `messages` natively first.
+    const claude = resolveRoute(gateway, 'claude-4', {
       apiKey: 'sk-test',
-      protocols: ['messages', 'responses', 'chat'],
+      protocols: ['chat', 'messages', 'responses'],
     })
-    expect(first.protocol).toBe('responses')
-    expect(first.options).toEqual({
+    expect(claude.protocol).toBe('messages')
+    expect(claude.options).toEqual({
       apiKey: 'sk-test',
-      baseURL: 'https://api.openai.com/v1/',
+      baseURL: 'https://gw.example.com/anthropic/v1/',
+      model: 'claude-4',
+    })
+
+    // `gpt-5` declares `responses` natively first.
+    const gpt = resolveRoute(gateway, 'gpt-5', {
+      apiKey: 'sk-test',
+      protocols: ['chat', 'messages', 'responses'],
+    })
+    expect(gpt.protocol).toBe('responses')
+    expect(gpt.options).toEqual({
+      apiKey: 'sk-test',
+      baseURL: 'https://gw.example.com/openai/v1/',
       model: 'gpt-5',
       path: 'responses/v2',
     })
 
-    const unknown = resolveRoute(openai, 'gpt-6-preview', {
-      protocols: ['chat'],
+    // Passing a single protocol explicitly overrides native order.
+    const forced = resolveRoute(gateway, 'gpt-5', {
+      apiKey: 'sk-test',
+      protocols: 'chat',
     })
-    expect(unknown.protocol).toBe('chat')
+    expect(forced.protocol).toBe('chat')
+
+    // Unknown models fall back to `provider.defaults` in caller protocol order.
+    const unknown = resolveRoute(gateway, 'gpt-6-preview', {
+      protocols: ['responses', 'chat'],
+    })
+    expect(unknown.protocol).toBe('responses')
     expect(unknown.options).toEqual({
-      baseURL: 'https://api.openai.com/v1/',
+      baseURL: 'https://gw.example.com/openai/v1/',
       model: 'gpt-6-preview',
     })
   })

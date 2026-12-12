@@ -1,17 +1,36 @@
-import type { KnownProtocol, Model, ModelLimit, ModelModalities, ModelType, Protocol, Provider, Route, RouteAuth } from './types'
+import type {
+  KnownModelType,
+  KnownProtocol,
+  Model,
+  ModelLimit,
+  ModelModalities,
+  ModelType,
+  Protocol,
+  Provider,
+  Route,
+  RouteAuth,
+  RouteDefaults,
+  RoutePatch,
+} from './types'
+
+import { DEFAULT_PATCHES, extractVariables, patchRoute } from './patches'
 
 export interface NormalizeOptions {
-  /** Keeps model descriptions. Defaults to `true`. */
+  /** Keeps model descriptions. Defaults to `true` (forced `false` when `slim` is `true`). */
   description?: boolean
-  /** Keeps only routes for these protocols and drops models with no remaining routes. */
+  /** Applies declarative route patches (`true` = `DEFAULT_PATCHES`, `false` = none, or custom map). Defaults to `true`. */
+  patches?: boolean | Partial<Record<string, RoutePatch>>
+  /** Keeps only routes for these protocols and drops models/providers with no remaining routes. */
   protocols?: readonly Protocol[]
+  /** Drops `description`, `capabilities`, `cost`, and `compatibility` for compact caches. Defaults to `false`. */
+  slim?: boolean
   /** Throws on the first invalid entry instead of skipping it. */
   strict?: boolean
   /** Keeps only models with one of these types. */
   types?: readonly ModelType[]
 }
 
-/** Maps models.dev v2 wire keys to xsAI protocol names. */
+/** Maps models.dev v2 wire keys to xsAI protocol names. Unknown keys are converted to camelCase. */
 export const PROTOCOL_MAP: Record<string, KnownProtocol> = {
   'chat-completions': 'chat',
   'decisions': 'decisions',
@@ -25,7 +44,29 @@ export const PROTOCOL_MAP: Record<string, KnownProtocol> = {
   'transcriptions': 'transcriptions',
 }
 
-const TEMPLATE = /\$\{(\w+)\}/g
+/** Maps known xsAI protocol names to models.dev v2 model types for `?type=` query filtering. */
+export const PROTOCOL_TYPES: Partial<Record<KnownProtocol, KnownModelType>> = {
+  chat: 'chat',
+  decisions: 'decision',
+  embeddings: 'embedding',
+  generations: 'image',
+  messages: 'chat',
+  responses: 'chat',
+  speech: 'speech',
+  systemone: 'decision',
+  transcriptions: 'transcription',
+}
+
+const toCamelCase = (key: string): string => {
+  const parts = key.split(/[-_]/).filter(part => part.length > 0)
+  return parts
+    .map((part, index) => (index === 0 ? part : `${part[0].toUpperCase()}${part.slice(1)}`))
+    .join('')
+}
+
+/** Converts a models.dev v2 wire key to its normalized camelCase xsAI protocol name. */
+export const normalizeProtocol = (key: string): Protocol =>
+  PROTOCOL_MAP[key] ?? toCamelCase(key)
 
 class InvalidEntryError extends TypeError {}
 
@@ -60,17 +101,6 @@ const attempt = <T>(decode: () => T, options: NormalizeOptions): T | undefined =
   }
 }
 
-const extractVariables = (values: (string | undefined)[]): string[] | undefined => {
-  const vars = new Set<string>()
-  for (const value of values) {
-    if (value === undefined)
-      continue
-    for (const match of value.matchAll(TEMPLATE))
-      vars.add(match[1])
-  }
-  return vars.size === 0 ? undefined : [...vars]
-}
-
 const decodeAuth = (value: unknown, path: string): RouteAuth => {
   const auth = asRecord(value, path)
   return {
@@ -79,7 +109,7 @@ const decodeAuth = (value: unknown, path: string): RouteAuth => {
   }
 }
 
-const decodeRoute = (protocol: Protocol, value: unknown, path: string): Route => {
+const decodeRoute = (protocol: Protocol, value: unknown, path: string, slim: boolean, patch?: RoutePatch): Route => {
   const route = asRecord(value, path)
   const baseURL = asString(route.base_url, `${path}.base_url`)
   const headers = optional(route.headers, `${path}.headers`, asStringRecord)
@@ -90,26 +120,28 @@ const decodeRoute = (protocol: Protocol, value: unknown, path: string): Route =>
     ...Object.values(query ?? {}),
   ])
 
-  return {
-    auth: optional(route.auth, `${path}.auth`, decodeAuth),
+  const decoded: Route = {
+    ...(route.auth === undefined ? {} : { auth: decodeAuth(route.auth, `${path}.auth`) }),
     baseURL,
-    capabilities: optional(route.capabilities, `${path}.capabilities`, asRecord),
-    compatibility: optional(route.compatibility, `${path}.compatibility`, asRecord),
-    headers,
+    ...(!slim && route.capabilities !== undefined ? { capabilities: asRecord(route.capabilities, `${path}.capabilities`) } : {}),
+    ...(!slim && route.compatibility !== undefined ? { compatibility: asRecord(route.compatibility, `${path}.compatibility`) } : {}),
+    ...(headers === undefined ? {} : { headers }),
     // `HttpOptions.path` follows URL rules, so a leading `/` would drop the base URL path.
-    path: optional(route.path, `${path}.path`, asString)?.replace(/^\/+/, ''),
+    ...(route.path === undefined ? {} : { path: asString(route.path, `${path}.path`).replace(/^\/+/, '') }),
     protocol,
-    query,
-    variables,
+    ...(query === undefined ? {} : { query }),
+    ...(variables === undefined ? {} : { variables }),
   }
+
+  return patch === undefined ? decoded : patchRoute(decoded, patch)
 }
 
 const decodeLimit = (value: unknown, path: string): ModelLimit => {
   const limit = asRecord(value, path)
   return {
-    context: optional(limit.context, `${path}.context`, asNumber),
-    input: optional(limit.input, `${path}.input`, asNumber),
-    output: optional(limit.output, `${path}.output`, asNumber),
+    ...(limit.context === undefined ? {} : { context: asNumber(limit.context, `${path}.context`) }),
+    ...(limit.input === undefined ? {} : { input: asNumber(limit.input, `${path}.input`) }),
+    ...(limit.output === undefined ? {} : { output: asNumber(limit.output, `${path}.output`) }),
   }
 }
 
@@ -121,46 +153,61 @@ const decodeModalities = (value: unknown, path: string): ModelModalities => {
   }
 }
 
+const decodeModelRoutes = (
+  api: Record<string, unknown>,
+  path: string,
+  options: NormalizeOptions,
+  allowedProtocols?: Set<Protocol>,
+  patch?: RoutePatch,
+): Partial<Record<Protocol, Route>> => {
+  const slim = options.slim === true
+  const routes: Partial<Record<Protocol, Route>> = {}
+  for (const [key, routeValue] of Object.entries(api)) {
+    const protocol = normalizeProtocol(key)
+    if (allowedProtocols !== undefined && !allowedProtocols.has(protocol))
+      continue
+    const decoded = attempt(() => decodeRoute(protocol, routeValue, `${path}.${key}`, slim, patch), options)
+    if (decoded !== undefined)
+      routes[protocol] = decoded
+  }
+  return routes
+}
+
 const decodeModel = (
   value: unknown,
   path: string,
   options: NormalizeOptions,
   allowedProtocols?: Set<Protocol>,
   allowedTypes?: Set<ModelType>,
+  patch?: RoutePatch,
 ): Model | undefined => {
   const model = asRecord(value, path)
   const type = asString(model.type, `${path}.type`)
   if (allowedTypes !== undefined && !allowedTypes.has(type))
     return undefined
 
-  const routes: Partial<Record<Protocol, Route>> = {}
-  for (const [key, routeValue] of Object.entries(asRecord(model.api, `${path}.api`))) {
-    const protocol: Protocol = PROTOCOL_MAP[key] ?? key
-    if (allowedProtocols !== undefined && !allowedProtocols.has(protocol))
-      continue
-    const decoded = attempt(() => decodeRoute(protocol, routeValue, `${path}.api.${key}`), options)
-    if (decoded !== undefined)
-      routes[protocol] = decoded
-  }
-
+  const routes = decodeModelRoutes(asRecord(model.api, `${path}.api`), `${path}.api`, options, allowedProtocols, patch)
   if (allowedProtocols !== undefined && Object.keys(routes).length === 0)
     return undefined
 
+  const slim = options.slim === true
+  const keepDescription = !slim && options.description !== false
+
   return {
-    capabilities: optional(model.capabilities, `${path}.capabilities`, asRecord),
-    cost: optional(model.cost, `${path}.cost`, asRecord),
-    description: options.description === false ? undefined : optional(model.description, `${path}.description`, asString),
+    ...(!slim && model.capabilities !== undefined ? { capabilities: asRecord(model.capabilities, `${path}.capabilities`) } : {}),
+    ...(!slim && model.cost !== undefined ? { cost: asRecord(model.cost, `${path}.cost`) } : {}),
+    ...(keepDescription && model.description !== undefined ? { description: asString(model.description, `${path}.description`) } : {}),
     id: asString(model.id, `${path}.id`),
-    limit: optional(model.limit, `${path}.limit`, decodeLimit),
-    modalities: optional(model.modalities, `${path}.modalities`, decodeModalities),
+    ...(model.limit === undefined ? {} : { limit: decodeLimit(model.limit, `${path}.limit`) }),
+    ...(model.modalities === undefined ? {} : { modalities: decodeModalities(model.modalities, `${path}.modalities`) }),
     name: asString(model.name, `${path}.name`),
     routes,
-    status: optional(model.status, `${path}.status`, asString),
+    ...(model.status === undefined ? {} : { status: asString(model.status, `${path}.status`) }),
     type,
   }
 }
 
-const toDefaultEntry = (route: Route): Omit<Route, 'protocol'> => ({
+const toDefaultEntry = (route: Route): RouteDefaults => ({
   ...(route.auth === undefined ? {} : { auth: route.auth }),
   baseURL: route.baseURL,
   ...(route.headers === undefined ? {} : { headers: route.headers }),
@@ -168,59 +215,80 @@ const toDefaultEntry = (route: Route): Omit<Route, 'protocol'> => ({
   ...(route.variables === undefined ? {} : { variables: route.variables }),
 })
 
-const mergeDefaultCandidate = (
-  candidates: Map<Protocol, null | { key: string, route: Omit<Route, 'protocol'> }>,
+const tallyDefaultRoute = (
+  counts: Map<Protocol, Map<string, { count: number, route: RouteDefaults }>>,
   route: Route,
-) => {
-  if (route.path !== undefined) {
-    candidates.set(route.protocol, null)
+): void => {
+  if (route.path !== undefined)
     return
-  }
   const entry = toDefaultEntry(route)
   const key = JSON.stringify(entry)
-  const existing = candidates.get(route.protocol)
+  let byRoute = counts.get(route.protocol)
+  if (byRoute === undefined) {
+    byRoute = new Map()
+    counts.set(route.protocol, byRoute)
+  }
+  const existing = byRoute.get(key)
   if (existing === undefined)
-    candidates.set(route.protocol, { key, route: entry })
-  else if (existing !== null && existing.key !== key)
-    candidates.set(route.protocol, null)
+    byRoute.set(key, { count: 1, route: entry })
+  else
+    existing.count += 1
 }
 
 /**
- * Gives a protocol a default route when every model route for it shares the same base URL,
- * auth, headers, and query, and has no custom path.
+ * Computes each protocol's most common default route (excluding routes with custom paths),
+ * ordered by how often each protocol appears first (native) on models, then alphabetically.
  */
 export const computeDefaults = (models: Record<string, Model>): Provider['defaults'] => {
-  const candidates = new Map<Protocol, null | { key: string, route: Omit<Route, 'protocol'> }>()
+  const counts = new Map<Protocol, Map<string, { count: number, route: RouteDefaults }>>()
+  const nativeCounts = new Map<Protocol, number>()
 
   for (const model of Object.values(models)) {
-    for (const route of Object.values(model.routes)) {
-      if (route !== undefined)
-        mergeDefaultCandidate(candidates, route)
-    }
+    const routes = Object.values(model.routes).filter((route): route is Route => route !== undefined)
+    if (routes.length > 0)
+      nativeCounts.set(routes[0].protocol, (nativeCounts.get(routes[0].protocol) ?? 0) + 1)
+    for (const route of routes)
+      tallyDefaultRoute(counts, route)
   }
 
+  const orderedProtocols = [...counts.keys()].toSorted((a, b) =>
+    (nativeCounts.get(b) ?? 0) - (nativeCounts.get(a) ?? 0) || a.localeCompare(b),
+  )
+
   const defaults: NonNullable<Provider['defaults']> = {}
-  for (const [protocol, entry] of [...candidates].toSorted(([a], [b]) => a.localeCompare(b))) {
-    if (entry !== null)
-      defaults[protocol] = entry.route
+  for (const protocol of orderedProtocols) {
+    const [best] = [...counts.get(protocol)!.entries()]
+      .toSorted(([keyA, a], [keyB, b]) => b.count - a.count || keyA.localeCompare(keyB))
+    defaults[protocol] = best[1].route
   }
   return Object.keys(defaults).length === 0 ? undefined : defaults
+}
+
+const resolvePatches = (patches: NormalizeOptions['patches']): Partial<Record<string, RoutePatch>> => {
+  if (patches === false)
+    return {}
+  if (patches === undefined || patches === true)
+    return DEFAULT_PATCHES
+  return { ...DEFAULT_PATCHES, ...patches }
 }
 
 const decodeProvider = (
   value: unknown,
   path: string,
   options: NormalizeOptions,
+  patches: Partial<Record<string, RoutePatch>>,
   allowedProtocols?: Set<Protocol>,
   allowedTypes?: Set<ModelType>,
 ): Provider | undefined => {
   const provider = asRecord(value, path)
+  const id = asString(provider.id, `${path}.id`)
+  const patch = patches[id]
   const models: Record<string, Model> = {}
   const entries = Object.entries(asRecord(provider.models, `${path}.models`))
     .toSorted(([a], [b]) => a.localeCompare(b))
 
   for (const [key, model] of entries) {
-    const decoded = attempt(() => decodeModel(model, `${path}.models.${key}`, options, allowedProtocols, allowedTypes), options)
+    const decoded = attempt(() => decodeModel(model, `${path}.models.${key}`, options, allowedProtocols, allowedTypes, patch), options)
     if (decoded !== undefined)
       models[decoded.id] = decoded
   }
@@ -228,11 +296,12 @@ const decodeProvider = (
   if ((allowedProtocols !== undefined || allowedTypes !== undefined) && Object.keys(models).length === 0)
     return undefined
 
+  const defaults = computeDefaults(models)
   return {
-    defaults: computeDefaults(models),
-    doc: optional(provider.doc, `${path}.doc`, asString),
+    ...(defaults === undefined ? {} : { defaults }),
+    ...(provider.doc === undefined ? {} : { doc: asString(provider.doc, `${path}.doc`) }),
     env: provider.env === undefined ? [] : asStrings(provider.env, `${path}.env`),
-    id: asString(provider.id, `${path}.id`),
+    id,
     models,
     name: asString(provider.name, `${path}.name`),
   }
@@ -242,12 +311,13 @@ const decodeProvider = (
 export const normalizeCatalog = (catalog: unknown, options: NormalizeOptions = {}): Record<string, Provider> => {
   const allowedProtocols = options.protocols === undefined ? undefined : new Set(options.protocols)
   const allowedTypes = options.types === undefined ? undefined : new Set(options.types)
+  const patches = resolvePatches(options.patches)
   const providers: Record<string, Provider> = {}
   let validProviders = 0
 
   for (const [key, provider] of Object.entries(asRecord(catalog, 'catalog')).toSorted(([a], [b]) => a.localeCompare(b))) {
     const decoded = attempt(() => {
-      const result = decodeProvider(provider, key, options, allowedProtocols, allowedTypes)
+      const result = decodeProvider(provider, key, options, patches, allowedProtocols, allowedTypes)
       validProviders += 1
       return result
     }, options)

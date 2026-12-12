@@ -1,11 +1,11 @@
 # @xsai-ext/providers
 
-Extra-small [models.dev](https://models.dev) catalog client and protocol router for xsAI.
+Extra-small protocol-driven provider registry and [models.dev](https://models.dev) catalog client for xsAI.
 
-- **Zero runtime dependencies** — never imports any xsAI wire adapter; only the adapters you inject are bundled.
-- **Pure Web Standards** — uses `fetch` and `URL` with no `process.env` or Node-only APIs.
-- **Declarative routing** — supports `${var}` templates in `baseURL`, `headers`, and `query`, plus declarative `auth` headers, with zero hardcoded vendor branches.
-- **Open protocol set** — works with any xsAI adapter (`chat`, `responses`, `messages`, `speech`, `embeddings`, and future protocols such as `interactions`).
+- **Zero runtime dependencies** — automatically discovers installed `xsai` or `@xsai/*` packages when `protocols` is omitted, or accepts explicit protocol factories for strict tree-shaking.
+- **Open & custom protocols** — works with every xsAI protocol (`chat`, `responses`, `messages`, `embeddings`, `speech`, `transcriptions`, `generations`, `decisions`, `systemone`) and custom protocol factories (e.g. `interactions`, `generateContent`). Unknown upstream protocol names are normalized to camelCase.
+- **Model-native protocol routing** — picks the model's native protocol first among registered protocols, with per-call `protocol` overrides.
+- **Pure Web Standards & optional caching** — uses `fetch` and `URL` with an optional `{ get, set }` cache hook, no `process.env` or Node-only APIs.
 
 ```sh
 pnpm add xsai @xsai-ext/providers
@@ -13,65 +13,106 @@ pnpm add xsai @xsai-ext/providers
 
 ## Quick start
 
+### Zero-config registry (`createProviders`)
+
+When `protocols` is omitted, `load()` / `refresh()` automatically discovers installed `xsai` or `@xsai/*` packages (silently skipping uninstalled ones):
+
 ```ts
-import { createRouter, fetchCatalog } from '@xsai-ext/providers'
+import { createProviders } from '@xsai-ext/providers'
+import { generateText } from 'xsai'
+
+const providers = createProviders()
+await providers.refresh()
+
+const llm = providers.model('openrouter', 'anthropic/claude-sonnet-4', {
+  apiKey: 'sk-or-...',
+})
+const { text } = await generateText(llm, { input: 'Say hello.' })
+console.log(text)
+```
+
+### Explicit / custom protocols & local providers
+
+Pass `protocols` explicitly for strict tree-shaking or custom protocol factories:
+
+```ts
+import { createProviders, defineProvider } from '@xsai-ext/providers'
 import { chat } from '@xsai/text-chat'
 import { messages } from '@xsai/text-messages'
 import { responses } from '@xsai/text-responses'
-import { generateText } from 'xsai'
 
-const catalog = await fetchCatalog({
-  protocols: ['responses', 'messages', 'chat'],
-  types: ['chat'],
+const providers = createProviders({
+  protocols: {
+    chat,
+    messages,
+    responses,
+    // Custom protocol factory (e.g. Google Interactions):
+    // interactions: myInteractionsAdapter,
+  },
+  providers: [
+    defineProvider({ baseURL: 'http://localhost:11434/v1', id: 'ollama', name: 'Ollama' }),
+  ],
+  slim: true,
+})
+```
+
+### Single provider (`createProvider`)
+
+```ts
+import openaiData from '@xsai-ext/providers-data/openai'
+
+import { createProvider } from '@xsai-ext/providers'
+import { speech } from '@xsai/audio'
+import { chat } from '@xsai/text-chat'
+import { responses } from '@xsai/text-responses'
+import { generateSpeech, generateText } from 'xsai'
+
+const openai = createProvider(openaiData, {
+  apiKey: 'sk-...',
+  protocols: { chat, responses, speech },
 })
 
-if (!catalog.notModified) {
-  const openrouter = createRouter(catalog.providers.openrouter, {
-    adapters: { chat, messages, responses },
-    apiKey: 'sk-or-...',
-    protocols: ['responses', 'messages', 'chat'],
-  })
-
-  const { text } = await generateText(openrouter('openai/gpt-5'), {
-    input: 'Say hello.',
-  })
-  console.log(text)
-}
+const { text } = await generateText(openai('gpt-5', { protocol: 'responses' }), {
+  input: 'Say hello.',
+})
+const audio = await generateSpeech(openai('tts-1', { protocol: 'speech' }), {
+  input: text,
+  voice: 'alloy',
+})
 ```
 
 ## API
 
-### `fetchCatalog(options?)`
+### `createProviders(options?)`
 
-Downloads and normalizes the models.dev v2 catalog.
+Creates a protocol-aware provider registry with optional cache support.
 
-- `etag` — sends `If-None-Match` and returns `{ notModified: true }` on HTTP 304.
-- `protocols` — keeps only routes for these protocols and drops models/providers with no remaining routes.
-- `types` — filters by model type (e.g. `['chat']`).
-- `description` — set to `false` to drop model descriptions for smaller caches.
-- `fetch`, `signal`, `url` — replace the default `fetch`, abort signal, or catalog URL.
+- `protocols` — optional map of protocol name to `(options: HttpOptions) => TModel` factory. When omitted, `load()` / `refresh()` automatically discovers installed `xsai` / `@xsai/*` packages.
+- `providers` — initial static or custom providers (preserved across `refresh()`).
+- `cache` — optional `{ get, set }` cache hook (sync or async). Sync `get()` hydrates immediately on creation; async caches can be hydrated offline with `await providers.load()`.
+- `slim` — strips `description`, `capabilities`, `cost`, and `compatibility` during `refresh()` for compact caches.
+- `providers.refresh({ fetch?, force?, signal? })` — revalidates against models.dev v2 using ETag, returns `true` if updated or `false` on HTTP 304, and throws on errors without clearing existing in-memory data.
+- `providers.list()` / `providers.get(id)` / `providers.models(id?)` — synchronous reads of supported providers and models.
+- `providers.model(providerId, modelId, options?)` / `providers.resolve(providerId, modelId, options?)` — constructs a typed model or inspects the resolved `HttpOptions`.
 
-### `resolveRoute(provider, model, options)`
+### `createProvider(provider, options)`
 
-Pure route resolver with zero adapter imports. Resolves the first matching protocol in `options.protocols` (falling back to `provider.defaults` for unlisted models), interpolates `${var}` placeholders, applies declarative `auth`/`headers`/`query`, and returns `{ protocol, route, options: HttpOptions }`.
+Binds a single `Provider` to caller-supplied `protocols` and default credentials/headers.
 
-```ts
-import { resolveRoute } from '@xsai-ext/providers'
-import { responses } from '@xsai/text-responses'
+- `client(model, options?)` — returns a typed model; pass `{ protocol }` to select a specific protocol.
+- `client.resolve(model, options?)` — resolves `HttpOptions` without invoking the adapter.
+- `client.models()` / `client.provider` — filtered models and provider metadata.
 
-const { options } = resolveRoute(provider, 'gpt-5', {
-  apiKey: 'sk-...',
-  protocols: ['responses', 'chat'],
-})
-const model = responses(options)
-```
+### `defineProvider(options)`
 
-### `createRouter(provider, options)`
+Creates a custom or local `Provider` (e.g. Ollama, vLLM, Whisper.cpp, or a custom gateway) from either a single `{ baseURL, protocol? }` or multi-protocol `{ routes }`, automatically extracting `${var}` template variables.
 
-Wraps `resolveRoute` with caller-injected `adapters` so only the adapters you pass are bundled.
+### `discoverProtocols(importer?)`
 
-- `adapters` — map of protocol name to xsAI adapter function `(options: HttpOptions) => Model`.
-- `protocols` — preference order (defaults to `Object.keys(adapters)`).
-- `apiKey`, `headers` — static values or functions evaluated per call.
-- `variables`, `baseURL`, `extraBody`, `fetch`, `transform` — passed through to `resolveRoute` and overridable per call.
-- `router.resolve(model, overrides?)` — inspect the resolved route without invoking an adapter.
+Attempts to import `xsai` first, then silently falls back to individual `@xsai/*` subpackages (`@xsai/text-chat`, `@xsai/text-messages`, `@xsai/text-responses`, `@xsai/embed`, `@xsai/audio`, `@xsai/image`, `@xsai/decide`).
+
+### Low-level helpers
+
+- `resolveRoute(provider, model, options)` — pure route resolver (model-native protocol order first, falling back to `provider.defaults`).
+- `fetchCatalog(options?)` — fetches and normalizes models.dev v2 directly into `Record<string, Provider>`, with optional `cache`, `protocols`, and `slim`.
+- `normalizeCatalog(raw, options?)` / `computeDefaults(models)` / `normalizeProtocol(key)` — pure normalization primitives.

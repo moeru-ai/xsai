@@ -15,31 +15,37 @@ pnpm add @xsai-ext/providers @xsai-ext/providers-data
 ### Single provider
 
 ```ts
-import openai from '@xsai-ext/providers-data/openai'
+import openaiData from '@xsai-ext/providers-data/openai'
 
-import { createRouter } from '@xsai-ext/providers'
+import { createProvider } from '@xsai-ext/providers'
 import { responses } from '@xsai/text-responses'
 import { generateText } from 'xsai'
 
-const router = createRouter(openai, {
-  adapters: { responses },
+const openai = createProvider(openaiData, {
   apiKey: 'sk-...',
+  protocols: { responses },
 })
 
-const { text } = await generateText(router('gpt-5'), {
+const { text } = await generateText(openai('gpt-5'), {
   input: 'Say hello.',
 })
 ```
 
-### Offline fallback with `fetchCatalog()`
+### Offline fallback with `createProviders()`
 
 ```ts
-import { fetchCatalog } from '@xsai-ext/providers'
-import { providers as fallbackProviders } from '@xsai-ext/providers-data'
+import { createProviders } from '@xsai-ext/providers'
+import { providers as snapshot } from '@xsai-ext/providers-data'
+import { chat } from '@xsai/text-chat'
+import { responses } from '@xsai/text-responses'
 
-const providers = await fetchCatalog()
-  .then(res => (res.notModified ? fallbackProviders : res.providers))
-  .catch(() => fallbackProviders)
+const providers = createProviders({
+  protocols: { chat, responses },
+  providers: snapshot,
+})
+
+// Optionally refresh in the background; existing snapshot stays intact on failure.
+await providers.refresh().catch(() => {})
 ```
 
 ## Build

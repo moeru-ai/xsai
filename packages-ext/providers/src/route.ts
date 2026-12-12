@@ -47,19 +47,27 @@ const findRoute = <TModel extends string>(
   protocols: readonly string[],
 ): Route | undefined => {
   const known = Object.hasOwn(provider.models, model) ? provider.models[model as TModel] : undefined
+  if (known !== undefined) {
+    // Prefer the model's native protocol declaration order, selecting the first supported by caller.
+    const allowed = new Set(protocols)
+    for (const [protocol, route] of Object.entries(known.routes)) {
+      if (route !== undefined && allowed.has(protocol))
+        return route
+    }
+    return undefined
+  }
+
   for (const protocol of protocols) {
-    const candidate: Route | undefined = known === undefined
-      ? (provider.defaults?.[protocol] === undefined ? undefined : { ...provider.defaults[protocol], protocol })
-      : known.routes[protocol]
-    if (candidate !== undefined)
-      return candidate
+    const fallback = provider.defaults?.[protocol]
+    if (fallback !== undefined)
+      return { ...fallback, protocol }
   }
   return undefined
 }
 
 /**
- * Resolves the first protocol in `options.protocols` that the model (or provider defaults) supports,
- * and produces ready-to-use `HttpOptions` for any xsAI adapter.
+ * Resolves a route for `model` using model-native protocol order (falling back to `provider.defaults`
+ * for unlisted models), and produces ready-to-use `HttpOptions` for any xsAI adapter.
  */
 export const resolveRoute = <TModel extends string>(
   provider: Provider<TModel>,

@@ -1,3 +1,5 @@
+import type { CatalogCacheEntry } from '../src'
+
 import { describe, expect, it, vi } from 'vitest'
 
 import { CATALOG_URL, fetchCatalog } from '../src'
@@ -18,8 +20,14 @@ const catalog = {
     id: 'example',
     models: {
       bad: rawModel('bad', { limit: 'none' }),
+      gemini: rawModel('gemini', {
+        api: { 'generate-content': { base_url: 'https://gemini.example.com/v1/' } },
+      }),
       m1: rawModel('m1'),
-      tts: rawModel('tts', { api: { speech: { base_url: 'https://api.example.com/v1/' } }, type: 'speech' }),
+      tts: rawModel('tts', {
+        api: { speech: { base_url: 'https://api.example.com/v1/' } },
+        type: 'speech',
+      }),
     },
     name: 'Example',
   },
@@ -35,28 +43,47 @@ const respond = (response: Response) => {
 }
 
 describe('fetchCatalog', () => {
-  it('fetches and normalizes the catalog with optional type and protocol filtering', async () => {
+  it('infers ?type= from known protocols and returns providers directly', async () => {
     const { fetch, requests } = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
-    const result = await fetchCatalog({ fetch, protocols: ['chat'], types: ['chat'] })
+    const providers = await fetchCatalog({ fetch, protocols: ['chat', 'speech'] })
 
-    expect(requests[0].url).toBe(`${CATALOG_URL}?type=chat`)
+    expect(requests[0].url).toBe(`${CATALOG_URL}?type=chat%2Cspeech`)
     expect(requests[0].headers.has('if-none-match')).toBe(false)
-    expect(result.notModified).toBe(false)
-    if (result.notModified)
-      return
-    expect(result.etag).toBe('"v1"')
-    expect(Object.keys(result.providers)).toEqual(['example'])
-    expect(Object.keys(result.providers.example.models)).toEqual(['m1'])
-    expect(result.providers.example.models.m1.description).toBe('About m1')
+    expect(Object.keys(providers)).toEqual(['example'])
+    expect(Object.keys(providers.example.models)).toEqual(['m1', 'tts'])
+    expect(providers.example.models.m1.description).toBe('About m1')
   })
 
-  it('revalidates with ETag and returns notModified on 304', async () => {
-    const { fetch, requests } = respond(new Response(null, { status: 304 }))
-    const result = await fetchCatalog({ etag: '"v1"', fetch, url: 'https://mirror.example.com/api.json' })
+  it('skips ?type= query filtering when custom/unknown protocols are requested', async () => {
+    const { fetch, requests } = respond(Response.json(catalog))
+    const providers = await fetchCatalog({ fetch, protocols: ['chat', 'generateContent'] })
 
-    expect(result).toEqual({ notModified: true })
-    expect(requests[0].url).toBe('https://mirror.example.com/api.json')
-    expect(requests[0].headers.get('if-none-match')).toBe('"v1"')
+    expect(requests[0].url).toBe(CATALOG_URL)
+    expect(Object.keys(providers.example.models)).toEqual(['gemini', 'm1'])
+  })
+
+  it('uses cache for ETag revalidation, 304 reuse, and persistence', async () => {
+    let stored: CatalogCacheEntry | undefined
+    const cache = {
+      get: () => stored,
+      set: (entry: CatalogCacheEntry) => { stored = entry },
+    }
+
+    const first = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
+    const providers1 = await fetchCatalog({ cache, fetch: first.fetch, protocols: ['chat'] })
+    expect(stored?.etag).toBe('"v1"')
+    expect(Object.keys(providers1.example.models)).toEqual(['m1'])
+
+    const second = respond(new Response(null, { status: 304 }))
+    const providers2 = await fetchCatalog({
+      cache,
+      fetch: second.fetch,
+      protocols: ['chat'],
+      url: 'https://mirror.example.com/api.json',
+    })
+    expect(second.requests[0].url).toBe('https://mirror.example.com/api.json')
+    expect(second.requests[0].headers.get('if-none-match')).toBe('"v1"')
+    expect(providers2).toBe(providers1)
   })
 
   it('forwards AbortSignal and throws on HTTP or catalog errors', async () => {

@@ -2,9 +2,6 @@ import type { ModelType, NormalizeOptions, Protocol, Provider } from '@xsai-ext/
 
 import { normalizeCatalog, PROTOCOL_MAP } from '@xsai-ext/providers'
 
-import { extraProviders } from './extra'
-import { applyProviderData, routePatches } from './patches'
-
 export const DEFAULT_PROTOCOLS: readonly Protocol[] = Object.values(PROTOCOL_MAP)
 
 export const DEFAULT_TYPES: readonly ModelType[] = ['chat', 'decision', 'embedding', 'image', 'speech', 'transcription']
@@ -12,18 +9,12 @@ export const DEFAULT_TYPES: readonly ModelType[] = ['chat', 'decision', 'embeddi
 export const buildCatalogData = (
   rawCatalog: unknown,
   options: NormalizeOptions = {},
-): Record<string, Provider> => {
-  const normalized = normalizeCatalog(rawCatalog, {
-    description: false,
-    protocols: DEFAULT_PROTOCOLS,
-    types: DEFAULT_TYPES,
-    ...options,
-  })
-  return applyProviderData(normalized, {
-    extra: extraProviders,
-    patches: routePatches,
-  })
-}
+): Record<string, Provider> => normalizeCatalog(rawCatalog, {
+  description: false,
+  protocols: DEFAULT_PROTOCOLS,
+  types: DEFAULT_TYPES,
+  ...options,
+})
 
 const literalUnion = (ids: readonly string[]): string =>
   ids.length === 0 ? 'never' : ids.map(id => JSON.stringify(id)).join(' | ')
