@@ -140,6 +140,46 @@ const google = createProvider(googleData, {
 const model = google.text('gemini-2.5-pro', { protocol: 'interactions' })
 ```
 
+## Offline snapshots (`@xsai-ext/providers-data`)
+
+`@xsai-ext/providers-data` ships prebuilt snapshots of the models.dev v2 provider data so your application needs no network request at startup.
+Each package release runs `normalizeModelsDev` at build time, applies the built-in route patches, keeps xsAI-supported protocols and model types, and removes model `description` text to keep bundles small.
+
+The package provides three entry patterns:
+
+| Import path | Export | Use when |
+| --- | --- | --- |
+| `@xsai-ext/providers-data/<id>` | Default export (`Provider<ModelId>`) | You use one or a few providers and want the smallest bundle with typed model IDs. |
+| `@xsai-ext/providers-data` | Named exports `providers` and `providerIds` | You need the full map or the list of available provider IDs. |
+| `@xsai-ext/providers-data/full` | Default export (`Record<ProviderId, Provider>`) | You want to pass all providers directly to `createProviders`. |
+
+```ts:no-twoslash
+import anthropic from '@xsai-ext/providers-data/anthropic'
+import allProviders from '@xsai-ext/providers-data/full'
+import openai from '@xsai-ext/providers-data/openai'
+
+import { providerIds, providers } from '@xsai-ext/providers-data'
+```
+
+You can combine offline snapshots with custom or local endpoints in `createProviders`:
+
+```ts:no-twoslash
+import anthropic from '@xsai-ext/providers-data/anthropic'
+import openai from '@xsai-ext/providers-data/openai'
+
+import { createProviders } from '@xsai-ext/providers'
+
+const { text } = createProviders({
+  anthropic,
+  ollama: { baseURL: 'http://localhost:11434/v1/' },
+  openai,
+}, {
+  apiKey: provider => provider.env.map(name => process.env[name]).find(Boolean),
+})
+```
+
+If you need fresh provider data between package releases, model descriptions, or protocols outside the built-in xsAI set, use `fetchModelsDev` instead.
+
 ## Fetch live models.dev data
 
 Call `fetchModelsDev(options?)` to download and normalize the models.dev v2 data at runtime.

@@ -16,9 +16,9 @@ Every package takes a model as its first argument, so you can mix them freely.
 | `@xsai/model` | Model lists from a service. |
 | `@xsai/shared` | HTTP options, `sendRequest`, and error types. The other packages depend on it. |
 | `xsschema` | Schema conversion and validation. It is a separate package. |
-| `@xsai-ext/providers` | Provider route resolution and models.dev catalog client. |
+| `@xsai-ext/providers` | Provider route resolution and models.dev client. |
 | `@xsai-ext/providers-data` | Prebuilt offline provider snapshots for `@xsai-ext/providers`. |
-| `xsai` | One package that re-exports everything above except `xsschema`. |
+| `xsai` | One package that re-exports the core `@xsai/*` packages above. |
 
 ## One dependency
 
