@@ -28,7 +28,7 @@ export interface ModelsDevCacheEntry {
 }
 
 export const fetchModelsDev = async (options: FetchModelsDevOptions = {}): Promise<Record<string, Provider>> => {
-  const cached = options.cache == null ? undefined : await options.cache.get()
+  const cached = await options.cache?.get()
   const url = new URL(options.url ?? MODELS_DEV_URL)
   if (options.url == null && options.types != null && options.types.length > 0)
     url.searchParams.set('type', options.types.join(','))
@@ -65,7 +65,6 @@ export const fetchModelsDev = async (options: FetchModelsDevOptions = {}): Promi
     throw error
   }
 
-  if (options.cache != null)
-    await options.cache.set(fresh)
+  await options.cache?.set(fresh)
   return fresh.providers
 }

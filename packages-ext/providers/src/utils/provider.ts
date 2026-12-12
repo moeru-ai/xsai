@@ -50,10 +50,10 @@ const mergeBaseURL = (base?: BaseURLInput, override?: BaseURLInput): BaseURLInpu
       ? { ...base, ...override }
       : override
 
-const resolveHeaders = (base?: HeadersInput, override?: HeadersInput): Record<string, string | undefined> | undefined =>
-  base == null && override == null
-    ? undefined
-    : { ...(typeof base === 'function' ? base() : base), ...(typeof override === 'function' ? override() : override) }
+const resolveHeaders = (base?: HeadersInput, override?: HeadersInput): Record<string, string | undefined> => ({
+  ...(typeof base === 'function' ? base() : base),
+  ...(typeof override === 'function' ? override() : override),
+})
 
 const lazyOnce = <T>(load: () => Promise<T>): () => Promise<T> => {
   let pending: Promise<T> | undefined
@@ -101,7 +101,7 @@ export const createProvider = <
     extraBody: options.extraBody == null && call.extraBody == null ? undefined : { ...options.extraBody, ...call.extraBody },
     fetch: call.fetch ?? options.fetch,
     headers: resolveHeaders(options.headers, call.headers),
-    variables: options.variables == null && call.variables == null ? undefined : { ...options.variables, ...call.variables },
+    variables: { ...options.variables, ...call.variables },
   })
 
   const makeModality = (modality: Modality) =>
