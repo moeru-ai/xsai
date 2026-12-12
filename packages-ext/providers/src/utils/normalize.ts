@@ -10,7 +10,7 @@ import type {
   RoutePatch,
 } from '../types'
 
-import { extractVariables } from './route'
+import { extractVariables, mergeHeaders } from './route'
 
 export interface NormalizeOptions {
   description?: boolean
@@ -62,11 +62,12 @@ export const normalizeProtocol = (key: string): Protocol =>
   PROTOCOL_MAP[key] ?? key.replace(/[-_]([a-z0-9])/gi, (_, char: string) => char.toUpperCase())
 
 const normalizeRoute = (protocol: Protocol, raw: RawRoute, patch?: RoutePatch): Route => {
-  const headers = patch?.headers == null ? raw.headers : { ...patch.headers, ...raw.headers }
+  const headers = patch?.headers == null ? raw.headers : mergeHeaders(patch.headers, raw.headers)
   const query = patch?.query == null ? raw.query : { ...patch.query, ...raw.query }
+  const auth = raw.auth ?? (patch?.auth == null ? undefined : { ...patch.auth })
 
   return {
-    auth: raw.auth ?? patch?.auth,
+    auth,
     baseURL: raw.base_url,
     capabilities: raw.capabilities,
     compatibility: raw.compatibility,

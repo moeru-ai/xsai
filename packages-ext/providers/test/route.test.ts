@@ -1,16 +1,17 @@
 /* eslint-disable no-template-curly-in-string */
 import type { Provider } from '../src'
 
+import { requestURL } from '@xsai/shared'
 import { describe, expect, it } from 'vitest'
 
 import { resolveRoute } from '../src'
 
 const gateway: Provider<{ text: 'claude-4' | 'gpt-5' }> = {
-  defaults: {
-    chat: { baseURL: 'https://gw.example.com/openai/v1/' },
-    messages: { baseURL: 'https://gw.example.com/anthropic/v1/' },
-    responses: { baseURL: 'https://gw.example.com/openai/v1/' },
-  },
+  defaults: Object.fromEntries([
+    ['responses', { baseURL: 'https://gw.example.com/openai/v1/' }],
+    ['messages', { baseURL: 'https://gw.example.com/anthropic/v1/' }],
+    ['chat', { baseURL: 'https://gw.example.com/openai/v1/' }],
+  ]),
   env: ['GW_API_KEY'],
   id: 'gateway',
   models: {
@@ -68,7 +69,7 @@ describe('resolveRoute', () => {
     expect(forced.protocol).toBe('chat')
 
     const unknown = resolveRoute(gateway, 'gpt-6-preview', {
-      protocols: ['responses', 'chat'],
+      protocols: ['chat', 'responses'],
     })
     expect(unknown.protocol).toBe('responses')
     expect(unknown.options).toEqual({
@@ -117,6 +118,35 @@ describe('resolveRoute', () => {
       model: 'gpt-5',
     })
     expect(resolved.options.apiKey).toBeUndefined()
+    expect(requestURL(resolved.options.path ?? 'responses', resolved.options.baseURL).toString())
+      .toBe('https://my-res.openai.azure.com/openai/v1/responses?api-version=2025-04-01-preview')
+  })
+
+  it('strips leading slashes on route.path so requestURL preserves baseURL path prefixes', () => {
+    const volcengine: Provider<{ embed: 'doubao-embedding' }> = {
+      env: ['VOLCENGINE_API_KEY'],
+      id: 'volcengine',
+      models: {
+        'doubao-embedding': {
+          id: 'doubao-embedding',
+          name: 'Doubao Embedding',
+          routes: {
+            embeddings: {
+              baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
+              path: '/embeddings/multimodal',
+              protocol: 'embeddings',
+            },
+          },
+          type: 'embedding',
+        },
+      },
+      name: 'Volcengine',
+    }
+
+    const resolved = resolveRoute(volcengine, 'doubao-embedding', { protocols: ['embeddings'] })
+    expect(resolved.options.path).toBe('embeddings/multimodal')
+    expect(requestURL(resolved.options.path ?? 'embeddings', resolved.options.baseURL).toString())
+      .toBe('https://ark.cn-beijing.volces.com/api/v3/embeddings/multimodal')
   })
 
   it('lets caller headers and baseURL override route defaults without clobbering existing query params', () => {

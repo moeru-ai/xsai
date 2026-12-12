@@ -4,6 +4,29 @@ import { XSAIError } from '@xsai/shared'
 
 const TEMPLATE = /\$\{(\w+)(?::-([^}]*))?\}/g
 
+export const mergeHeaders = <T extends string | undefined>(
+  base?: Record<string, T>,
+  override?: Record<string, T>,
+): Record<string, T> => {
+  const result: Record<string, T> = {}
+  const keys = new Map<string, string>()
+  for (const source of [base, override]) {
+    if (source == null)
+      continue
+    for (const [key, value] of Object.entries(source)) {
+      if (value === undefined)
+        continue
+      const lower = key.toLowerCase()
+      const prev = keys.get(lower)
+      if (prev != null && prev !== key)
+        delete result[prev]
+      keys.set(lower, key)
+      result[key] = value
+    }
+  }
+  return result
+}
+
 export const extractVariables = (values: readonly (string | undefined)[]): string[] | undefined => {
   const vars = new Set<string>()
   for (const value of values) {
@@ -83,10 +106,12 @@ const findRoute = <TModels extends ProviderModels>(
       return match
   }
 
-  for (const protocol of protocols) {
-    const fallback = provider.defaults?.[protocol]
-    if (fallback != null)
-      return { ...fallback, protocol }
+  if (provider.defaults != null) {
+    const allowed = new Set(protocols)
+    for (const [protocol, fallback] of Object.entries(provider.defaults)) {
+      if (fallback != null && allowed.has(protocol))
+        return { ...fallback, protocol }
+    }
   }
 
   for (const protocol of protocols) {
@@ -124,7 +149,7 @@ export const resolveRoute = <TModels extends ProviderModels>(
   if (Object.keys(headers).length > 0)
     httpOptions.headers = headers
   if (route.path !== undefined)
-    httpOptions.path = route.path
+    httpOptions.path = route.path.replace(/^\/+/, '')
 
   return { options: httpOptions, protocol: route.protocol, route }
 }

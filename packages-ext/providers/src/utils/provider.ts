@@ -19,7 +19,7 @@ import type {
 
 import { XSAIError } from '@xsai/shared'
 
-import { resolveRoute } from './route'
+import { mergeHeaders, resolveRoute } from './route'
 
 export type ProtocolLoader = () => Promise<ProtocolAdapters>
 
@@ -50,10 +50,8 @@ const mergeBaseURL = (base?: BaseURLInput, override?: BaseURLInput): BaseURLInpu
       ? { ...base, ...override }
       : override
 
-const resolveHeaders = (base?: HeadersInput, override?: HeadersInput): Record<string, string | undefined> => ({
-  ...(typeof base === 'function' ? base() : base),
-  ...(typeof override === 'function' ? override() : override),
-})
+const resolveHeaders = (base?: HeadersInput, override?: HeadersInput): Record<string, string | undefined> =>
+  mergeHeaders(typeof base === 'function' ? base() : base, typeof override === 'function' ? override() : override)
 
 const lazyOnce = <T>(load: () => Promise<T>): () => Promise<T> => {
   let pending: Promise<T> | undefined
@@ -120,7 +118,9 @@ export const createProvider = <
 
   const models = (call: Omit<ModelCallOptions, 'extraBody' | 'protocol'> = {}) => {
     const extraDefaults = Object.keys(provider.defaults ?? {}).filter(k => k !== 'models' && k !== 'chat' && k !== 'responses')
-    const protocols = ['models', 'chat', 'responses', ...extraDefaults]
+    const protocols = provider.defaults?.models != null
+      ? ['models']
+      : ['models', 'chat', 'responses', ...extraDefaults]
     const routeOptions = toRouteOptions(call)
     if (routeOptions.baseURL == null && Object.keys(provider.defaults ?? {}).length === 0)
       throw new XSAIError('unsupported-protocol', `No models route for provider ${provider.id}`)

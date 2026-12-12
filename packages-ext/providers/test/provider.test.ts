@@ -246,8 +246,25 @@ describe('createProvider (core)', () => {
     })
     expect(client.text('claude-4').options.headers?.['x-opencode-session']).toBe('xsai')
 
-    const overridden = client.text('claude-4', { variables: { OPENCODE_SESSION: 'custom-session' } })
+    const overridden = client.text('claude-4', {
+      headers: { 'X-Custom': 'override' },
+      variables: { OPENCODE_SESSION: 'custom-session' },
+    })
     expect(overridden.options.headers?.['x-opencode-session']).toBe('custom-session')
+    expect(overridden.options.headers).toEqual({
+      'X-Custom': 'override',
+      'x-opencode-session': 'custom-session',
+    })
+
+    const caseInsensitive = createProvider(opencode, {
+      apiKey: 'oc-key',
+      headers: { 'X-Custom': 'from-provider' },
+      protocols: { text: { messages: makeLanguage('messages') } },
+    })
+    expect(caseInsensitive.text('claude-4', { headers: { 'x-custom': 'from-call' } }).options.headers).toEqual({
+      'x-custom': 'from-call',
+      'x-opencode-session': 'xsai',
+    })
   })
 
   it('throws clear errors synchronously in /core when a modality protocol is missing', () => {

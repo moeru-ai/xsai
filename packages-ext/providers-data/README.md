@@ -3,7 +3,7 @@
 Prebuilt offline models.dev v2 provider snapshots for `@xsai-ext/providers`.
 
 ```sh
-pnpm add @xsai-ext/providers @xsai-ext/providers-data
+pnpm add xsai @xsai-ext/providers @xsai-ext/providers-data
 ```
 
 ```ts

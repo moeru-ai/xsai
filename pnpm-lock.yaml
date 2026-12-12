@@ -447,6 +447,9 @@ importers:
       '@xsai/shared':
         specifier: 'workspace:'
         version: link:../../packages/shared
+      '@xsai/text':
+        specifier: 'workspace:'
+        version: link:../../packages/text
       '@xsai/text-chat':
         specifier: 'workspace:'
         version: link:../../packages/text-chat

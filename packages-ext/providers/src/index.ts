@@ -1,12 +1,9 @@
-import type {
-  DecisionModel,
-  EmbeddingModel,
-  ImageModel,
-  LanguageModel,
-  ModelCatalog,
-  SpeechModel,
-  TranscriptionModel,
-} from 'xsai'
+import type { SpeechModel, TranscriptionModel } from '@xsai/audio'
+import type { DecisionModel } from '@xsai/decide'
+import type { EmbeddingModel } from '@xsai/embed'
+import type { ImageModel } from '@xsai/image'
+import type { ModelCatalog } from '@xsai/model'
+import type { LanguageModel } from '@xsai/text'
 
 import type {
   Adapter,

@@ -152,9 +152,9 @@ The package provides three entry patterns:
 
 | Import path | Export | Use when |
 | --- | --- | --- |
-| `@xsai-ext/providers-data/<id>` | Default export (`Provider<ModelId>`) | You use one or a few providers and want the smallest bundle with typed model IDs. |
+| `@xsai-ext/providers-data/<id>` | Default export (`Provider<ProviderModels>`) | You use one or a few providers and want the smallest bundle with typed model IDs. |
 | `@xsai-ext/providers-data` | Named exports `providers` and `providerIds` | You need the full map or the list of available provider IDs. |
-| `@xsai-ext/providers-data/full` | Default export (`Record<ProviderId, Provider>`) | You want to pass all providers directly to `createProviders`. |
+| `@xsai-ext/providers-data/full` | Default export (`Providers`) | You want to pass all providers directly to `createProviders`. |
 
 ```ts:no-twoslash
 import anthropic from '@xsai-ext/providers-data/anthropic'

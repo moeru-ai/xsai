@@ -1,7 +1,7 @@
 {
   "name": "@xsai-ext/providers",
   "type": "module",
-  "version": "1.0.0-beta.7",
+  "version": "1.0.0-beta.10",
   "description": "extra-small AI SDK: models.dev catalog client and protocol router.",
   "author": "Moeru AI",
   "license": "MIT",
@@ -47,7 +47,8 @@
   },
   "scripts": {
     "build": "pkgroll --clean-dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "peerDependencies": {
     "@xsai/audio": "workspace:",
@@ -55,6 +56,7 @@
     "@xsai/embed": "workspace:",
     "@xsai/image": "workspace:",
     "@xsai/model": "workspace:",
+    "@xsai/text": "workspace:",
     "@xsai/text-chat": "workspace:",
     "@xsai/text-messages": "workspace:",
     "@xsai/text-responses": "workspace:",
@@ -74,6 +76,9 @@
       "optional": true
     },
     "@xsai/model": {
+      "optional": true
+    },
+    "@xsai/text": {
       "optional": true
     },
     "@xsai/text-chat": {

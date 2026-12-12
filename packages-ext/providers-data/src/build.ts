@@ -25,12 +25,10 @@ export interface BuildDistOptions {
   verify?: boolean
 }
 
-export interface BuildDistResult {
-  etag?: string
-  modelCount?: number
-  providerCount?: number
-  status: 'built' | 'fallback' | 'skipped'
-}
+export type BuildDistResult
+  = | { etag?: string, modelCount: number, providerCount: number, status: 'built' }
+    | { etag?: string, status: 'skipped' }
+    | { status: 'fallback' }
 
 const exists = async (path: string): Promise<boolean> =>
   access(path).then(() => true, () => false)
@@ -40,7 +38,7 @@ const readEtag = async (path: string): Promise<string | undefined> =>
 
 const writeDist = async (distDir: string, providers: Record<string, Provider>): Promise<void> => {
   const providerIds = Object.keys(providers)
-  const tmpDir = `${distDir}.tmp-${Date.now()}`
+  const tmpDir = `${distDir}.tmp-${Date.now()}-${Math.random().toString(36).slice(2)}`
   const providersDir = join(tmpDir, 'providers')
 
   await mkdir(providersDir, { recursive: true })
@@ -95,6 +93,7 @@ export const buildDist = async (options: BuildDistOptions): Promise<BuildDistRes
     if (verify)
       verifyProvidersData(providers)
     await writeDist(distDir, providers)
+    await rm(etagFile, { force: true })
     const providerIds = Object.keys(providers)
     const modelCount = Object.values(providers).reduce((sum, p) => sum + Object.keys(p.models).length, 0)
     return { modelCount, providerCount: providerIds.length, status: 'built' }
@@ -113,6 +112,9 @@ export const buildDist = async (options: BuildDistOptions): Promise<BuildDistRes
     if (fetched.etag != null) {
       await mkdir(dirname(etagFile), { recursive: true })
       await writeFile(etagFile, `${fetched.etag}\n`)
+    }
+    else {
+      await rm(etagFile, { force: true })
     }
     const providerIds = Object.keys(providers)
     const modelCount = Object.values(providers).reduce((sum, p) => sum + Object.keys(p.models).length, 0)

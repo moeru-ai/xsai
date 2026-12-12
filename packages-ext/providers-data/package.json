@@ -1,7 +1,7 @@
 {
   "name": "@xsai-ext/providers-data",
   "type": "module",
-  "version": "1.0.0-beta.7",
+  "version": "1.0.0-beta.10",
   "description": "extra-small AI SDK: prebuilt offline models.dev provider snapshots.",
   "author": "Moeru AI",
   "license": "MIT",
@@ -36,6 +36,8 @@
     },
     "./package.json": "./package.json"
   },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "files": [
     "dist"
   ],
