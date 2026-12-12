@@ -5,7 +5,6 @@ export type KnownProtocol
     | 'decisions'
     | 'embeddings'
     | 'generations'
-    | 'interactions'
     | 'messages'
     | 'responses'
     | 'speech'

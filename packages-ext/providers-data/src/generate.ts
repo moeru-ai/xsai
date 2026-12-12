@@ -72,7 +72,6 @@ const PROTOCOL_TO_MODALITY: Partial<Record<Protocol, Modality>> = {
   decisions: 'decision',
   embeddings: 'embed',
   generations: 'image',
-  interactions: 'text',
   messages: 'text',
   responses: 'text',
   speech: 'speech',
