@@ -14,9 +14,11 @@ export const requestURL = (path: string, baseURL: string | URL) => {
   const base = new URL(baseURL)
   const pathname = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
   const url = new URL(path, `${base.origin}${pathname}`)
-  for (const [key, value] of base.searchParams) {
-    if (!url.searchParams.has(key))
-      url.searchParams.set(key, value)
+  if (url.origin === base.origin) {
+    for (const [key, value] of base.searchParams) {
+      if (!url.searchParams.has(key))
+        url.searchParams.set(key, value)
+    }
   }
   return url
 }
