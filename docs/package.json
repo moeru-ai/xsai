@@ -16,6 +16,7 @@
     "@shikijs/vitepress-twoslash": "catalog:",
     "@types/node": "catalog:",
     "@voidzero-dev/vitepress-theme": "catalog:",
+    "@xsai-ext/providers": "workspace:",
     "@xsai/audio": "workspace:",
     "@xsai/decide": "workspace:",
     "@xsai/embed": "workspace:",

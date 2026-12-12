@@ -42,6 +42,8 @@ describe('sendRequest path', () => {
     { baseURL: 'https://example.com/v1/', expected: 'https://example.com/v1/decisions', path: 'decisions' },
     { baseURL: 'https://example.com/v1', expected: 'https://example.com/decisions', path: '/decisions' },
     { baseURL: 'https://example.com/v1', expected: 'https://other.test/run', path: 'https://other.test/run' },
+    { baseURL: 'https://example.com/v1?api-key=secret', expected: 'https://example.com/v1/decisions?api-key=secret', path: 'decisions' },
+    { baseURL: 'https://example.com/v1?api-key=secret', expected: 'https://other.test/run', path: 'https://other.test/run' },
   ])('resolves $path against $baseURL', async ({ baseURL, expected, path }) => {
     let url: string | undefined
     await sendRequest({ path: 'chat/completions' }, {

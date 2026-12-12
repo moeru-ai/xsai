@@ -5,6 +5,7 @@ pnpm-debug.log*
 
 node_modules
 dist
+.cache
 *.local
 .eslintcache
 .turbo

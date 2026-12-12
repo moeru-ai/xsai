@@ -12,10 +12,14 @@
       "cache": false,
       "persistent": true
     },
+    "@xsai-ext/providers-data#build": {
+      "cache": false
+    },
     "@xsai/docs#build": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/*/src/**"
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/packages-ext/*/src/**"
       ],
       "outputs": [
         ".vitepress/dist/**"

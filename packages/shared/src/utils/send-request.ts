@@ -11,8 +11,16 @@ export interface SendRequestOptions {
 }
 
 export const requestURL = (path: string, baseURL: string | URL) => {
-  const base = baseURL.toString()
-  return new URL(path, base.endsWith('/') ? base : `${base}/`)
+  const base = new URL(baseURL)
+  const pathname = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+  const url = new URL(path, `${base.origin}${pathname}`)
+  if (url.origin === base.origin) {
+    for (const [key, value] of base.searchParams) {
+      if (!url.searchParams.has(key))
+        url.searchParams.set(key, value)
+    }
+  }
+  return url
 }
 
 export const sendRequest = async (options: SendRequestOptions, httpOptions: Omit<HttpOptions, 'model'>): Promise<Response & { body: NonNullable<Response['body']> }> => {

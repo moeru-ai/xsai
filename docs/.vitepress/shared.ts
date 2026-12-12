@@ -47,6 +47,7 @@ const currentSidebar: DefaultTheme.SidebarItem[] = [
     { link: '/advanced/module-augmentation', text: 'Module augmentation' },
   ], text: 'Advanced' },
   { items: [
+    { link: '/providers', text: 'providers' },
     { link: '/shared', text: 'shared' },
     { link: '/xsschema', text: 'xsschema' },
   ], text: 'Extras' },
