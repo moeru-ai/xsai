@@ -33,6 +33,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-turbo-
 
+      - uses: actions/cache@v6
+        with:
+          path: |
+            packages-ext/providers-data/dist
+            packages-ext/providers-data/.cache
+          key: providers-data-${{ github.sha }}
+          restore-keys: |
+            providers-data-
+
       - run: pnpm install
       - run: pnpm dlx changelogithub
         env:

@@ -1,7 +1,12 @@
 /* eslint-disable no-template-curly-in-string */
-import { resolveRoute } from '@xsai-ext/providers'
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
+import { resolveRoute } from '@xsai-ext/providers/core'
+import { describe, expect, it, vi } from 'vitest'
+
+import { buildDist } from '../src/build'
 import {
   buildCatalogData,
   renderFullModule,
@@ -10,6 +15,7 @@ import {
   renderIndexTypes,
   renderProviderModule,
   renderProviderTypes,
+  verifyCatalogData,
 } from '../src/generate'
 
 const rawModel = (id: string, api: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
@@ -20,6 +26,60 @@ const rawModel = (id: string, api: Record<string, unknown>, extra: Record<string
   type: 'chat',
   ...extra,
 })
+
+const validCatalog = {
+  'anthropic': {
+    env: ['ANTHROPIC_API_KEY'],
+    id: 'anthropic',
+    models: {
+      'claude-4': rawModel('claude-4', { messages: { base_url: 'https://api.anthropic.com/v1' } }),
+    },
+    name: 'Anthropic',
+  },
+  'deepseek': {
+    env: ['DEEPSEEK_API_KEY'],
+    id: 'deepseek',
+    models: {
+      'deepseek-chat': rawModel('deepseek-chat', { 'chat-completions': { base_url: 'https://api.deepseek.com' } }),
+    },
+    name: 'DeepSeek',
+  },
+  'google': {
+    env: ['GEMINI_API_KEY'],
+    id: 'google',
+    models: {
+      'gemini-2.5': rawModel('gemini-2.5', { 'chat-completions': { base_url: 'https://generativelanguage.googleapis.com/v1beta/openai' } }),
+    },
+    name: 'Google',
+  },
+  'openai': {
+    env: ['OPENAI_API_KEY'],
+    id: 'openai',
+    models: {
+      'gpt-5': rawModel('gpt-5', {
+        'chat-completions': { base_url: 'https://api.openai.com/v1' },
+        'responses': { base_url: 'https://api.openai.com/v1' },
+      }),
+    },
+    name: 'OpenAI',
+  },
+  'opencode-go': {
+    env: ['OPENCODE_API_KEY'],
+    id: 'opencode-go',
+    models: {
+      'claude-4': rawModel('claude-4', { messages: { base_url: 'https://opencode.ai/inference/go/anthropic/v1' } }),
+    },
+    name: 'OpenCode Go',
+  },
+  'openrouter': {
+    env: ['OPENROUTER_API_KEY'],
+    id: 'openrouter',
+    models: {
+      'openai/gpt-5': rawModel('openai/gpt-5', { 'chat-completions': { base_url: 'https://openrouter.ai/api/v1' } }),
+    },
+    name: 'OpenRouter',
+  },
+}
 
 describe('providers-data generation', () => {
   const rawCatalog = {
@@ -126,5 +186,62 @@ describe('providers-data generation', () => {
 
     expect(renderIndexModule(ids)).toContain('export const providerIds = ["azure","opencode"]')
     expect(renderIndexTypes()).toContain('export declare const providers: Record<ProviderId, Provider>')
+  })
+
+  it('verifies key providers and fails when required providers or routes are missing', () => {
+    const valid = buildCatalogData(validCatalog)
+    expect(() => verifyCatalogData(valid)).not.toThrow()
+
+    const missingOpenAI = { ...valid }
+    delete missingOpenAI.openai
+    expect(() => verifyCatalogData(missingOpenAI)).toThrow('missing required provider "openai"')
+
+    const brokenAnthropic = {
+      ...valid,
+      anthropic: { ...valid.anthropic, defaults: undefined },
+    }
+    expect(() => verifyCatalogData(brokenAnthropic)).toThrow('provider "anthropic" is missing default "messages" route')
+  })
+
+  it('caches ETag, skips on 304, and falls back to previous build on errors or failed verification', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'xsai-providers-data-'))
+    const distDir = join(dir, 'dist')
+    const etagFile = join(dir, 'cache', 'etag')
+
+    try {
+      // Initial build fails with no previous dist -> throws.
+      const failingFetch = vi.fn(async () => new Response('', { status: 503 }))
+      await expect(buildDist({ distDir, etagFile, fetch: failingFetch })).rejects.toThrow('HTTP 503')
+
+      // Successful build writes dist and caches ETag.
+      const okFetch = vi.fn(async () => Response.json(validCatalog, { headers: { etag: '"v1"' } }))
+      const first = await buildDist({ distDir, etagFile, fetch: okFetch })
+      expect(first).toEqual({ etag: '"v1"', modelCount: 6, providerCount: 6, status: 'built' })
+      expect((await readFile(etagFile, 'utf8')).trim()).toBe('"v1"')
+      const initialIndex = await readFile(join(distDir, 'index.js'), 'utf8')
+
+      // Second build receives 304 -> skipped without rewriting dist.
+      const requests: Request[] = []
+      const notModifiedFetch = vi.fn(async (req: Request) => {
+        requests.push(req)
+        return new Response(null, { status: 304 })
+      })
+      const second = await buildDist({ distDir, etagFile, fetch: notModifiedFetch })
+      expect(second).toEqual({ etag: '"v1"', status: 'skipped' })
+      expect(requests[0].headers.get('if-none-match')).toBe('"v1"')
+
+      // Third build returns broken catalog -> verification fails, falls back to previous dist.
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const brokenFetch = vi.fn(async () => Response.json({ broken: validCatalog.google }, { headers: { etag: '"v2"' } }))
+      const third = await buildDist({ distDir, etagFile, fetch: brokenFetch })
+      expect(third).toEqual({ status: 'fallback' })
+      expect(warn).toHaveBeenCalled()
+      expect(await readFile(join(distDir, 'index.js'), 'utf8')).toBe(initialIndex)
+      expect((await readFile(etagFile, 'utf8')).trim()).toBe('"v1"')
+      warn.mockRestore()
+    }
+    finally {
+      await rm(dir, { force: true, recursive: true })
+    }
   })
 })

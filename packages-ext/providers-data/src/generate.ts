@@ -6,6 +6,14 @@ export const DEFAULT_PROTOCOLS: readonly Protocol[] = Object.values(PROTOCOL_MAP
 
 export const DEFAULT_TYPES: readonly ModelType[] = ['chat', 'decision', 'embedding', 'image', 'speech', 'transcription']
 
+export const REQUIRED_PROVIDERS: Readonly<Record<string, readonly Protocol[]>> = {
+  anthropic: ['messages'],
+  deepseek: ['chat'],
+  google: [],
+  openai: ['chat', 'responses'],
+  openrouter: ['chat'],
+}
+
 export const buildCatalogData = (
   rawCatalog: unknown,
   options: NormalizeOptions = {},
@@ -15,6 +23,43 @@ export const buildCatalogData = (
   types: DEFAULT_TYPES,
   ...options,
 })
+
+const verifyRequiredProvider = (
+  providers: Record<string, Provider>,
+  id: string,
+  requiredProtocols: readonly Protocol[],
+  issues: string[],
+): void => {
+  const provider = providers[id]
+  if (provider == null) {
+    issues.push(`missing required provider "${id}"`)
+    return
+  }
+  if (Object.keys(provider.models).length === 0)
+    issues.push(`provider "${id}" has no models`)
+  for (const protocol of requiredProtocols) {
+    if (provider.defaults?.[protocol]?.baseURL == null)
+      issues.push(`provider "${id}" is missing default "${protocol}" route`)
+  }
+}
+
+export const verifyCatalogData = (providers: Record<string, Provider>): void => {
+  const issues: string[] = []
+  for (const [id, requiredProtocols] of Object.entries(REQUIRED_PROVIDERS))
+    verifyRequiredProvider(providers, id, requiredProtocols, issues)
+
+  for (const id of ['opencode', 'opencode-go']) {
+    const provider = providers[id]
+    if (provider == null)
+      continue
+    const routes = Object.values(provider.models).flatMap(model => Object.values(model.routes))
+    if (routes.some(route => route != null && route.headers?.['x-opencode-session'] == null))
+      issues.push(`provider "${id}" is missing x-opencode-session header patch`)
+  }
+
+  if (issues.length > 0)
+    throw new Error(`Catalog verification failed:\n- ${issues.join('\n- ')}`)
+}
 
 const literalUnion = (ids: readonly string[]): string =>
   ids.length === 0 ? 'never' : ids.map(id => JSON.stringify(id)).join(' | ')

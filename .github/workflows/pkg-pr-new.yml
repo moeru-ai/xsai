@@ -20,6 +20,15 @@ jobs:
           cache: pnpm
           node-version: latest
 
+      - uses: actions/cache@v6
+        with:
+          path: |
+            packages-ext/providers-data/dist
+            packages-ext/providers-data/.cache
+          key: providers-data-${{ github.sha }}
+          restore-keys: |
+            providers-data-
+
       - run: pnpm install
       - run: pnpm build:packages
       - run: pnpm exec pkg-pr-new publish --pnpm --previewVersion --no-template --packageManager=pnpm './packages/*' './packages-ext/*' './packages-top/*'
