@@ -73,7 +73,7 @@ describe('providers-data generation', () => {
     const opencodeRoute = resolveRoute(providers.opencode, 'claude-4', {
       apiKey: 'oc-key',
       protocols: ['messages'],
-      variables: { session: 's-123' },
+      variables: { OPENCODE_SESSION: 's-123' },
     })
     expect(opencodeRoute.options).toEqual({
       apiKey: 'oc-key',

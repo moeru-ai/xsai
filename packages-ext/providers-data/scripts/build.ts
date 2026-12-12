@@ -2,7 +2,7 @@ import process from 'node:process'
 
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 
-import { CATALOG_URL } from '@xsai-ext/providers'
+import { CATALOG_URL } from '@xsai-ext/providers/core'
 
 import {
   buildCatalogData,

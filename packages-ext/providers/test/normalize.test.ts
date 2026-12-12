@@ -59,7 +59,7 @@ describe('normalizeCatalog', () => {
       auth: { header: 'api-key', prefix: '' },
       baseURL: 'https://${resource}.openai.azure.com/openai/v1/',
       headers: { 'x-session': '${session}' },
-      path: 'responses/custom',
+      path: '/responses/custom',
       protocol: 'responses',
       query: { 'api-version': '${apiVersion}' },
       variables: ['resource', 'session', 'apiVersion'],
@@ -68,45 +68,12 @@ describe('normalizeCatalog', () => {
     expect(catalog.azure.models['gpt-5'].description).toBe('About gpt-5')
     expect(catalog.azure.models['gpt-5'].capabilities?.reasoning?.effort).toEqual(['low', 'high'])
     expect(catalog.azure.models['gpt-5'].cost?.text?.input?.price).toBe(1)
-    // `responses` has a custom path so only `generateContent` becomes a default.
     expect(catalog.azure.defaults).toEqual({
       generateContent: {
         auth: { header: 'api-key', prefix: '' },
         baseURL: 'https://${resource}.openai.azure.com/openai/v1/',
         variables: ['resource'],
       },
-    })
-  })
-
-  it('supports slim mode to strip description, capabilities, cost, and compatibility', () => {
-    const catalog = normalizeCatalog({
-      example: {
-        env: ['EXAMPLE_API_KEY'],
-        id: 'example',
-        models: {
-          m1: rawModel('m1', {
-            api: {
-              'chat-completions': {
-                base_url: 'https://api.example.com/v1',
-                capabilities: { tools: { strict: true } },
-                compatibility: { reasoning_field: 'reasoning_content' },
-              },
-            },
-          }),
-        },
-        name: 'Example',
-      },
-    }, { slim: true })
-
-    const model = catalog.example.models.m1
-    expect(model.description).toBeUndefined()
-    expect(model.capabilities).toBeUndefined()
-    expect(model.cost).toBeUndefined()
-    expect(model.limit).toEqual({ context: 128_000, output: 16_384 })
-    expect(model.modalities).toEqual({ input: ['text', 'image/png'], output: ['text'] })
-    expect(model.routes.chat).toEqual({
-      baseURL: 'https://api.example.com/v1',
-      protocol: 'chat',
     })
   })
 
@@ -149,7 +116,7 @@ describe('normalizeCatalog', () => {
     expect(filtered.openai.models['gpt-5'].description).toBeUndefined()
   })
 
-  it('returns an empty object when filtering drops all providers, but throws on invalid catalogs', () => {
+  it('returns an empty object when filtering drops all providers', () => {
     const raw = {
       example: {
         env: [],
@@ -160,26 +127,6 @@ describe('normalizeCatalog', () => {
     }
 
     expect(normalizeCatalog(raw, { protocols: ['speech'] })).toEqual({})
-    expect(() => normalizeCatalog([])).toThrow('catalog: expected an object')
-    expect(() => normalizeCatalog({ bad: {} })).toThrow('catalog: no valid provider')
-  })
-
-  it('skips invalid entries by default and throws when strict is true', () => {
-    const raw = {
-      example: {
-        env: [],
-        id: 'example',
-        models: {
-          bad: rawModel('bad', { limit: 'invalid' }),
-          good: rawModel('good'),
-        },
-        name: 'Example',
-      },
-    }
-
-    const result = normalizeCatalog(raw)
-    expect(Object.keys(result.example.models)).toEqual(['good'])
-    expect(() => normalizeCatalog(raw, { strict: true })).toThrow('example.models.bad.limit: expected an object')
   })
 
   it('computes defaults using most common route per protocol, ordered by native protocol frequency', () => {

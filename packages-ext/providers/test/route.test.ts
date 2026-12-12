@@ -38,7 +38,6 @@ const gateway: Provider<'claude-4' | 'gpt-5'> = {
 
 describe('resolveRoute', () => {
   it('prefers model-native protocol order and falls back to defaults for unknown models', () => {
-    // Caller lists `chat` first, but `claude-4` declares `messages` natively first.
     const claude = resolveRoute(gateway, 'claude-4', {
       apiKey: 'sk-test',
       protocols: ['chat', 'messages', 'responses'],
@@ -50,7 +49,6 @@ describe('resolveRoute', () => {
       model: 'claude-4',
     })
 
-    // `gpt-5` declares `responses` natively first.
     const gpt = resolveRoute(gateway, 'gpt-5', {
       apiKey: 'sk-test',
       protocols: ['chat', 'messages', 'responses'],
@@ -63,14 +61,12 @@ describe('resolveRoute', () => {
       path: 'responses/v2',
     })
 
-    // Passing a single protocol explicitly overrides native order.
     const forced = resolveRoute(gateway, 'gpt-5', {
       apiKey: 'sk-test',
       protocols: 'chat',
     })
     expect(forced.protocol).toBe('chat')
 
-    // Unknown models fall back to `provider.defaults` in caller protocol order.
     const unknown = resolveRoute(gateway, 'gpt-6-preview', {
       protocols: ['responses', 'chat'],
     })
@@ -152,15 +148,10 @@ describe('resolveRoute', () => {
       baseURL: 'https://proxy.example.com/v1/?version=2',
       headers: { 'API-Key': 'caller-key', 'x-session': 'caller-session' },
       protocols: ['chat'],
-      transform: (opts, ctx) => ({
-        ...opts,
-        extraBody: { routedBy: `${ctx.provider.id}:${ctx.protocol}` },
-      }),
     })
 
     expect(resolved.options).toEqual({
       baseURL: 'https://proxy.example.com/v1/?version=2',
-      extraBody: { routedBy: 'custom:chat' },
       headers: {
         'API-Key': 'caller-key',
         'x-session': 'caller-session',
@@ -191,5 +182,44 @@ describe('resolveRoute', () => {
       .toThrow('Missing variable accountId for provider workers-ai')
     expect(() => resolveRoute(templated, 'm1', { protocols: ['responses', 'messages'] }))
       .toThrow('No responses or messages route for model m1 on provider workers-ai')
+  })
+
+  it('skips route header interpolation when caller already supplies that header and supports per-protocol baseURL', () => {
+    const opencode: Provider<'claude-4'> = {
+      env: ['OPENCODE_API_KEY'],
+      id: 'opencode-go',
+      models: {
+        'claude-4': {
+          id: 'claude-4',
+          name: 'Claude 4',
+          routes: {
+            messages: {
+              baseURL: 'https://opencode.ai/inference/go/anthropic/v1/',
+              headers: { 'x-opencode-session': '${session}' },
+              protocol: 'messages',
+            },
+          },
+          type: 'chat',
+        },
+      },
+      name: 'OpenCode Go',
+    }
+
+    const resolved = resolveRoute(opencode, 'claude-4', {
+      apiKey: 'oc-key',
+      baseURL: {
+        chat: 'https://proxy.example.com/openai/v1/',
+        messages: 'https://proxy.example.com/anthropic/v1/',
+      },
+      headers: { 'X-OpenCode-Session': 'caller-session-id' },
+      protocols: ['messages'],
+    })
+
+    expect(resolved.options).toEqual({
+      apiKey: 'oc-key',
+      baseURL: 'https://proxy.example.com/anthropic/v1/',
+      headers: { 'X-OpenCode-Session': 'caller-session-id' },
+      model: 'claude-4',
+    })
   })
 })

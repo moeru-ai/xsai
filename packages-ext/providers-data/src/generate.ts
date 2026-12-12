@@ -1,6 +1,6 @@
-import type { ModelType, NormalizeOptions, Protocol, Provider } from '@xsai-ext/providers'
+import type { ModelType, NormalizeOptions, Protocol, Provider } from '@xsai-ext/providers/core'
 
-import { normalizeCatalog, PROTOCOL_MAP } from '@xsai-ext/providers'
+import { normalizeCatalog, PROTOCOL_MAP } from '@xsai-ext/providers/core'
 
 export const DEFAULT_PROTOCOLS: readonly Protocol[] = Object.values(PROTOCOL_MAP)
 
@@ -25,7 +25,7 @@ export const renderProviderModule = (provider: Provider): string =>
 export const renderProviderTypes = (provider: Provider): string => {
   const modelIds = Object.keys(provider.models)
   return [
-    'import type { Provider } from \'@xsai-ext/providers\'',
+    'import type { Provider } from \'@xsai-ext/providers/core\'',
     '',
     `declare const provider: Provider<${literalUnion(modelIds)}>`,
     'export default provider',
@@ -49,7 +49,7 @@ export const renderFullModule = (providerIds: readonly string[]): string => {
 export const renderFullTypes = (providers: Record<string, Provider>): string => {
   const ids = Object.keys(providers)
   return [
-    'import type { Provider } from \'@xsai-ext/providers\'',
+    'import type { Provider } from \'@xsai-ext/providers/core\'',
     '',
     `export type ProviderId = ${literalUnion(ids)}`,
     'declare const providers: Record<ProviderId, Provider>',
@@ -65,7 +65,7 @@ export const renderIndexModule = (providerIds: readonly string[]): string => [
 ].join('\n')
 
 export const renderIndexTypes = (): string => [
-  'import type { Provider } from \'@xsai-ext/providers\'',
+  'import type { Provider } from \'@xsai-ext/providers/core\'',
   'import type { ProviderId } from \'./full.js\'',
   '',
   'export type { ProviderId }',

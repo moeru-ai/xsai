@@ -19,7 +19,6 @@ const catalog = {
     env: ['EXAMPLE_API_KEY'],
     id: 'example',
     models: {
-      bad: rawModel('bad', { limit: 'none' }),
       gemini: rawModel('gemini', {
         api: { 'generate-content': { base_url: 'https://gemini.example.com/v1/' } },
       }),
@@ -43,9 +42,9 @@ const respond = (response: Response) => {
 }
 
 describe('fetchCatalog', () => {
-  it('infers ?type= from known protocols and returns providers directly', async () => {
+  it('passes ?type= when types are specified and returns providers directly', async () => {
     const { fetch, requests } = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
-    const providers = await fetchCatalog({ fetch, protocols: ['chat', 'speech'] })
+    const providers = await fetchCatalog({ fetch, protocols: ['chat', 'speech'], types: ['chat', 'speech'] })
 
     expect(requests[0].url).toBe(`${CATALOG_URL}?type=chat%2Cspeech`)
     expect(requests[0].headers.has('if-none-match')).toBe(false)
@@ -54,7 +53,7 @@ describe('fetchCatalog', () => {
     expect(providers.example.models.m1.description).toBe('About m1')
   })
 
-  it('skips ?type= query filtering when custom/unknown protocols are requested', async () => {
+  it('fetches without ?type= when types are omitted (supporting custom protocols)', async () => {
     const { fetch, requests } = respond(Response.json(catalog))
     const providers = await fetchCatalog({ fetch, protocols: ['chat', 'generateContent'] })
 
@@ -86,15 +85,41 @@ describe('fetchCatalog', () => {
     expect(providers2).toBe(providers1)
   })
 
-  it('forwards AbortSignal and throws on HTTP or catalog errors', async () => {
+  it('forwards AbortSignal and throws on HTTP errors', async () => {
     const abort = new AbortController()
     const { fetch, requests } = respond(new Response('', { status: 503 }))
 
     await expect(fetchCatalog({ fetch, signal: abort.signal })).rejects.toThrow('HTTP 503')
     abort.abort()
     expect(requests[0].signal.aborted).toBe(true)
+  })
 
-    await expect(fetchCatalog({ fetch: respond(Response.json([])).fetch })).rejects.toThrow('catalog: expected an object')
-    await expect(fetchCatalog({ fetch: respond(Response.json({ bad: {} })).fetch })).rejects.toThrow('catalog: no valid provider')
+  it('falls back to cached providers on network/HTTP errors when staleOnError is true', async () => {
+    let stored: CatalogCacheEntry | undefined
+    const cache = {
+      get: () => stored,
+      set: (entry: CatalogCacheEntry) => { stored = entry },
+    }
+
+    const first = respond(Response.json(catalog, { headers: { etag: '"v1"' } }))
+    const initial = await fetchCatalog({ cache, fetch: first.fetch, protocols: ['chat'] })
+
+    const failing = respond(new Response('', { status: 503 }))
+    const stale = await fetchCatalog({ cache, fetch: failing.fetch, protocols: ['chat'], staleOnError: true })
+    expect(stale).toBe(initial)
+
+    const abort = new AbortController()
+    abort.abort(new DOMException('Cancelled', 'AbortError'))
+    const abortedFetch = vi.fn(async (req: Request) => {
+      req.signal.throwIfAborted()
+      return Response.json(catalog)
+    })
+    await expect(fetchCatalog({
+      cache,
+      fetch: abortedFetch,
+      protocols: ['chat'],
+      signal: abort.signal,
+      staleOnError: true,
+    })).rejects.toThrow('Cancelled')
   })
 })

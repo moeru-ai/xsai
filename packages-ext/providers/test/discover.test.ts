@@ -2,46 +2,46 @@ import type { ModuleImporter } from '../src'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { createProviders, discoverProtocols } from '../src'
+import { createProvider, createProviders, discoverProtocols } from '../src'
 
 describe('discoverProtocols', () => {
-  it('discovers all built-in protocols from the umbrella xsai package when installed', async () => {
+  it('discovers all built-in modality protocols from the umbrella xsai package when installed', async () => {
     const protocols = await discoverProtocols()
-    expect(Object.keys(protocols).toSorted((a, b) => a.localeCompare(b))).toEqual([
-      'chat',
-      'decisions',
-      'embeddings',
-      'generations',
-      'messages',
-      'responses',
-      'speech',
-      'systemone',
-      'transcriptions',
-    ])
+    expect(Object.keys(protocols.text ?? {}).toSorted((a, b) => a.localeCompare(b))).toEqual(['chat', 'messages', 'responses'])
+    expect(Object.keys(protocols.embed ?? {})).toEqual(['embeddings'])
+    expect(Object.keys(protocols.speech ?? {})).toEqual(['speech'])
+    expect(Object.keys(protocols.transcription ?? {})).toEqual(['transcriptions'])
+    expect(Object.keys(protocols.image ?? {})).toEqual(['generations'])
+    expect(Object.keys(protocols.decision ?? {}).toSorted((a, b) => a.localeCompare(b))).toEqual(['decisions', 'systemone'])
+    expect(typeof protocols.models).toBe('function')
   })
 
   it('silently falls back to individual @xsai/* subpackages when umbrella xsai is missing', async () => {
     const fakeChat = () => 'chat-model'
     const fakeSpeech = () => 'speech-model'
     const fakeTranscriptions = () => 'transcription-model'
+    const fakeModels = () => ({ list: async () => [], retrieve: async () => ({ id: 'x' }) })
 
     const importer: ModuleImporter = async (specifier) => {
       if (specifier === '@xsai/text-chat')
         return { chat: fakeChat }
       if (specifier === '@xsai/audio')
         return { speech: fakeSpeech, transcriptions: fakeTranscriptions }
+      if (specifier === '@xsai/model')
+        return { models: fakeModels }
       throw new Error(`Cannot find package '${specifier}'`)
     }
 
     const protocols = await discoverProtocols(importer)
     expect(protocols).toEqual({
-      chat: fakeChat,
-      speech: fakeSpeech,
-      transcriptions: fakeTranscriptions,
+      models: fakeModels,
+      speech: { speech: fakeSpeech },
+      text: { chat: fakeChat },
+      transcription: { transcriptions: fakeTranscriptions },
     })
   })
 
-  it('returns an empty map silently when no xsAI packages are installed', async () => {
+  it('returns an empty object silently when no xsAI packages are installed', async () => {
     const importer: ModuleImporter = async (specifier) => {
       throw new Error(`Cannot find package '${specifier}'`)
     }
@@ -49,33 +49,26 @@ describe('discoverProtocols', () => {
     expect(await discoverProtocols(importer)).toEqual({})
   })
 
-  it('allows zero-config createProviders() when protocols are omitted', async () => {
+  it('lazily loads xsAI protocols on first invocation for zero-config createProvider and createProviders', async () => {
     const fetch = vi.fn(async () => Response.json({
-      openai: {
-        env: ['OPENAI_API_KEY'],
-        id: 'openai',
-        models: {
-          'gpt-5': {
-            api: { responses: { base_url: 'https://api.openai.com/v1' } },
-            id: 'gpt-5',
-            name: 'GPT-5',
-            type: 'chat',
-          },
-          'tts-1': {
-            api: { speech: { base_url: 'https://api.openai.com/v1' } },
-            id: 'tts-1',
-            name: 'TTS 1',
-            type: 'speech',
-          },
-        },
-        name: 'OpenAI',
-      },
+      data: [{ created: 1, id: 'gpt-5', owned_by: 'openai' }],
     }))
 
-    const providers = createProviders()
-    expect(await providers.refresh({ fetch })).toBe(true)
-    expect(providers.models('openai').map(m => m.id)).toEqual(['gpt-5', 'tts-1'])
-    expect(typeof providers.model('openai', 'gpt-5', { apiKey: 'sk-test' })).toBe('function')
-    expect(typeof providers.model('openai', 'tts-1', { apiKey: 'sk-test' })).toBe('function')
+    const { models } = createProvider({ baseURL: 'https://api.openai.com/v1/' }, {
+      apiKey: 'sk-test',
+      fetch,
+    })
+
+    const list = await models().list()
+    expect(list.map(m => m.id)).toEqual(['gpt-5'])
+
+    const all = createProviders({
+      openai: { baseURL: 'https://api.openai.com/v1/' },
+    }, {
+      apiKey: 'sk-test',
+      fetch,
+    })
+    const list2 = await all.models('openai').list()
+    expect(list2.map(m => m.id)).toEqual(['gpt-5'])
   })
 })

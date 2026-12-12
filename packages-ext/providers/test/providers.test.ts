@@ -1,189 +1,166 @@
-import type { CatalogCacheEntry, HttpOptions } from '../src'
+/* eslint-disable no-template-curly-in-string */
+import type { Catalog, HttpOptions } from '../src/core'
 
-import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
-import { createProviders, defineProvider } from '../src'
+import { createProviders } from '../src/core'
 
+interface FakeCatalog { kind: 'catalog', options: Omit<HttpOptions, 'extraBody' | 'model' | 'path'> }
 interface FakeImageModel { kind: 'image', options: HttpOptions }
-interface FakeLanguageModel { kind: 'language', options: HttpOptions, wire: string }
+interface FakeLanguageModel { kind: 'language', options: HttpOptions, protocol: string }
 
-const makeLanguage = (wire: string) =>
-  (options: HttpOptions): FakeLanguageModel => ({ kind: 'language', options, wire })
+const makeLanguage = (protocol: string) =>
+  (options: HttpOptions): FakeLanguageModel => ({ kind: 'language', options, protocol })
 
 const makeImage = (options: HttpOptions): FakeImageModel => ({ kind: 'image', options })
+const makeCatalog = (options: Omit<HttpOptions, 'extraBody' | 'model' | 'path'>): FakeCatalog => ({ kind: 'catalog', options })
 
-const rawCatalog = {
-  google: {
-    env: ['GEMINI_API_KEY'],
-    id: 'google',
-    models: {
-      'gemini-3': {
-        api: {
-          'generate-content': { base_url: 'https://generativelanguage.googleapis.com/v1beta' },
-          'interactions': { base_url: 'https://generativelanguage.googleapis.com/v1beta' },
-        },
-        id: 'gemini-3',
-        name: 'Gemini 3',
-        type: 'chat',
-      },
+const catalog: Catalog<'ollama' | 'openai' | 'opencode-go' | 'openrouter'> = {
+  'ollama': { baseURL: 'http://localhost:11434/v1/' },
+  'openai': {
+    defaults: {
+      chat: { baseURL: 'https://api.openai.com/v1' },
+      generations: { baseURL: 'https://api.openai.com/v1' },
+      responses: { baseURL: 'https://api.openai.com/v1' },
     },
-    name: 'Google',
-  },
-  openai: {
     env: ['OPENAI_API_KEY'],
     id: 'openai',
     models: {
       'gpt-5': {
-        api: Object.fromEntries([
-          ['responses', { base_url: 'https://api.openai.com/v1' }],
-          ['chat-completions', { base_url: 'https://api.openai.com/v1' }],
-        ]),
         id: 'gpt-5',
         name: 'GPT-5',
+        routes: Object.fromEntries([
+          ['responses', { baseURL: 'https://api.openai.com/v1', protocol: 'responses' }],
+          ['chat', { baseURL: 'https://api.openai.com/v1', protocol: 'chat' }],
+        ]),
         type: 'chat',
       },
       'gpt-image-1': {
-        api: {
-          images: { base_url: 'https://api.openai.com/v1' },
-        },
         id: 'gpt-image-1',
         name: 'GPT Image 1',
-        type: 'image',
-      },
-      'tts-1': {
-        api: {
-          speech: { base_url: 'https://api.openai.com/v1' },
+        routes: {
+          generations: { baseURL: 'https://api.openai.com/v1', protocol: 'generations' },
         },
-        id: 'tts-1',
-        name: 'TTS 1',
-        type: 'speech',
+        type: 'image',
       },
     },
     name: 'OpenAI',
   },
+  'opencode-go': {
+    defaults: {
+      messages: {
+        baseURL: 'https://opencode.ai/inference/go/anthropic/v1/',
+        headers: { 'x-opencode-session': '${OPENCODE_SESSION}' },
+        variables: ['OPENCODE_SESSION'],
+      },
+    },
+    env: ['OPENCODE_API_KEY'],
+    id: 'opencode-go',
+    models: {
+      'claude-4': {
+        id: 'claude-4',
+        name: 'Claude 4',
+        routes: {
+          messages: {
+            baseURL: 'https://opencode.ai/inference/go/anthropic/v1/',
+            headers: { 'x-opencode-session': '${OPENCODE_SESSION}' },
+            protocol: 'messages',
+            variables: ['OPENCODE_SESSION'],
+          },
+        },
+        type: 'chat',
+      },
+    },
+    name: 'OpenCode Go',
+  },
+  'openrouter': {
+    defaults: {
+      chat: { baseURL: 'https://openrouter.ai/api/v1/' },
+    },
+    env: ['OPENROUTER_API_KEY'],
+    id: 'openrouter',
+    models: {
+      'anthropic/claude-sonnet-4': {
+        id: 'anthropic/claude-sonnet-4',
+        name: 'Claude Sonnet 4',
+        routes: {
+          chat: { baseURL: 'https://openrouter.ai/api/v1/', protocol: 'chat' },
+        },
+        type: 'chat',
+      },
+    },
+    name: 'OpenRouter',
+  },
 }
 
-describe('createProviders', () => {
-  it('supports static/custom providers, custom protocols, and multi-task model creation', async () => {
-    const ollama = defineProvider({
-      baseURL: 'http://localhost:11434/v1',
-      id: 'ollama',
-      name: 'Ollama',
-    })
-
-    const fetch = vi.fn(async () => Response.json(rawCatalog, { headers: { etag: '"v1"' } }))
-    const registry = createProviders({
-      protocols: {
-        chat: makeLanguage('chat'),
-        generations: makeImage,
-        interactions: makeLanguage('interactions'),
-        responses: makeLanguage('responses'),
-      },
-      providers: [ollama],
-    })
-
-    // Before refresh, custom provider is already available synchronously.
-    expect(registry.list().map(p => p.id)).toEqual(['ollama'])
-    expect(registry.model('ollama', 'llama3', { protocol: 'chat' })).toEqual({
-      kind: 'language',
-      options: { baseURL: 'http://localhost:11434/v1', model: 'llama3' },
-      wire: 'chat',
-    })
-
-    // Refresh fetches models.dev, filters to registered protocols, and preserves custom providers.
-    expect(await registry.refresh({ fetch })).toBe(true)
-    expect(registry.list().map(p => p.id)).toEqual(['google', 'ollama', 'openai'])
-    // `tts-1` is dropped because `speech` is not registered; `interactions` is kept.
-    expect(registry.models('openai').map(m => m.id)).toEqual(['gpt-5', 'gpt-image-1'])
-    expect(registry.models('google').map(m => m.id)).toEqual(['gemini-3'])
-
-    const gemini = registry.model('google', 'gemini-3', { apiKey: 'g-key' })
-    expect(gemini).toMatchObject({ kind: 'language', wire: 'interactions' })
-
-    const img = registry.model('openai', 'gpt-image-1', { apiKey: 'o-key', protocol: 'generations' })
-    expectTypeOf(img).toEqualTypeOf<FakeImageModel>()
-    expect(img.options).toEqual({ apiKey: 'o-key', baseURL: 'https://api.openai.com/v1', model: 'gpt-image-1' })
-  })
-
-  it('hydrates synchronously from cache, revalidates with ETag, and preserves existing data when refresh fails', async () => {
-    let stored: CatalogCacheEntry | undefined = {
-      etag: '"cached-v1"',
-      providers: {
-        openai: defineProvider({ baseURL: 'https://cached.openai.com/v1', id: 'openai', protocol: 'responses' }),
-      },
+describe('createProviders (core)', () => {
+  it('routes "provider/model" including hyphenated providers, nested model IDs, and local shorthands', () => {
+    const keys: Record<string, string> = {
+      OPENAI_API_KEY: 'sk-openai',
+      OPENCODE_API_KEY: 'sk-opencode',
+      OPENROUTER_API_KEY: 'sk-openrouter',
     }
 
-    let mode: '304' | 'fail' | 'update' = '304'
-    const requests: Request[] = []
-    const fetch = vi.fn(async (request: Request) => {
-      requests.push(request)
-      if (mode === '304')
-        return new Response(null, { status: 304 })
-      if (mode === 'fail')
-        return new Response('', { status: 503 })
-      return Response.json(rawCatalog, { headers: { etag: '"v2"' } })
-    })
-
-    const registry = createProviders({
-      cache: {
-        get: () => stored,
-        set: (entry) => { stored = entry },
-      },
-      fetch,
+    const { image, models, text } = createProviders(catalog, {
+      apiKey: p => p.env.map(name => keys[name]).find(Boolean),
       protocols: {
-        chat: makeLanguage('chat'),
-        responses: makeLanguage('responses'),
-      },
-      slim: true,
-    })
-
-    // Synchronously hydrated from cache on creation.
-    expect(registry.get('openai')?.defaults?.responses?.baseURL).toBe('https://cached.openai.com/v1')
-
-    // 304 keeps cached data and returns false.
-    expect(await registry.refresh()).toBe(false)
-    expect(requests[0].headers.get('if-none-match')).toBe('"cached-v1"')
-    expect(registry.get('openai')?.defaults?.responses?.baseURL).toBe('https://cached.openai.com/v1')
-
-    // Network/HTTP failure throws while keeping existing in-memory data intact.
-    mode = 'fail'
-    await expect(registry.refresh()).rejects.toThrow('HTTP 503')
-    expect(registry.get('openai')?.defaults?.responses?.baseURL).toBe('https://cached.openai.com/v1')
-
-    // Successful refresh updates memory and persists to cache.
-    mode = 'update'
-    expect(await registry.refresh({ force: true })).toBe(true)
-    expect(requests[2].headers.has('if-none-match')).toBe(false)
-    expect(stored?.etag).toBe('"v2"')
-    expect(registry.get('openai')?.defaults?.responses?.baseURL).toBe('https://api.openai.com/v1')
-  })
-
-  it('supports async cache.load() without network requests and set()/delete()', async () => {
-    const cache = {
-      get: async (): Promise<CatalogCacheEntry> => ({
-        etag: '"async-v1"',
-        providers: {
-          openai: defineProvider({ baseURL: 'https://api.openai.com/v1', id: 'openai', protocol: 'chat' }),
+        image: { generations: makeImage },
+        models: makeCatalog,
+        text: {
+          chat: makeLanguage('chat'),
+          messages: makeLanguage('messages'),
+          responses: makeLanguage('responses'),
         },
-      }),
-      set: async () => {},
-    }
-
-    const fetch = vi.fn(async () => new Response('', { status: 500 }))
-    const registry = createProviders({
-      cache,
-      fetch,
-      protocols: { chat: makeLanguage('chat') },
+      },
     })
 
-    expect(registry.list()).toEqual([])
-    expect(await registry.load()).toBe(true)
-    expect(fetch).not.toHaveBeenCalled()
-    expect(registry.list().map(p => p.id)).toEqual(['openai'])
+    const gpt = text('openai/gpt-5')
+    expectTypeOf(gpt).toEqualTypeOf<FakeLanguageModel>()
+    expect(gpt).toEqual({
+      kind: 'language',
+      options: { apiKey: 'sk-openai', baseURL: 'https://api.openai.com/v1', model: 'gpt-5' },
+      protocol: 'responses',
+    })
 
-    registry.set(defineProvider({ baseURL: 'http://localhost:8080/v1', id: 'local' }))
-    expect(registry.list().map(p => p.id)).toEqual(['local', 'openai'])
-    expect(registry.delete('local')).toBe(true)
-    expect(registry.get('local')).toBeUndefined()
+    const opencode = text('opencode-go/claude-4', { variables: { OPENCODE_SESSION: 'sess-1' } })
+    expect(opencode).toEqual({
+      kind: 'language',
+      options: {
+        apiKey: 'sk-opencode',
+        baseURL: 'https://opencode.ai/inference/go/anthropic/v1/',
+        headers: { 'x-opencode-session': 'sess-1' },
+        model: 'claude-4',
+      },
+      protocol: 'messages',
+    })
+
+    const openrouter = text('openrouter/anthropic/claude-sonnet-4')
+    expect(openrouter.options.model).toBe('anthropic/claude-sonnet-4')
+    expect(openrouter.options.apiKey).toBe('sk-openrouter')
+
+    const ollama = text('ollama/qwen3:32b')
+    expect(ollama).toEqual({
+      kind: 'language',
+      options: { baseURL: 'http://localhost:11434/v1/', model: 'qwen3:32b' },
+      protocol: 'chat',
+    })
+
+    const img = image('openai/gpt-image-1')
+    expectTypeOf(img).toEqualTypeOf<FakeImageModel>()
+    expect(img.options).toEqual({ apiKey: 'sk-openai', baseURL: 'https://api.openai.com/v1', model: 'gpt-image-1' })
+
+    expect(models('openai').options).toEqual({
+      apiKey: 'sk-openai',
+      baseURL: 'https://api.openai.com/v1',
+    })
+  })
+
+  it('throws clear errors for malformed identifiers or unknown providers', () => {
+    const { text } = createProviders(catalog, {
+      protocols: { text: { chat: makeLanguage('chat') } },
+    })
+
+    expect(() => text('gpt-5')).toThrow('Expected "provider/model" identifier, received "gpt-5"')
+    expect(() => text('unknown/gpt-5')).toThrow('Unknown provider "unknown"')
   })
 })

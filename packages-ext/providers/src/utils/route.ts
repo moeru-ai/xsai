@@ -1,0 +1,126 @@
+import type { BaseURLInput, HttpOptions, Protocol, Provider, ResolvedRoute, ResolveRouteOptions, Route } from '../types'
+
+const TEMPLATE = /\$\{(\w+)\}/g
+
+export const extractVariables = (values: readonly (string | undefined)[]): string[] | undefined => {
+  const vars = new Set<string>()
+  for (const value of values) {
+    if (value == null)
+      continue
+    for (const match of value.matchAll(TEMPLATE))
+      vars.add(match[1])
+  }
+  return vars.size === 0 ? undefined : [...vars]
+}
+
+const interpolate = (template: string, providerId: string, variables?: Record<string, string>): string =>
+  template.replace(TEMPLATE, (_, name: string) => {
+    const value = variables?.[name]
+    if (value === undefined)
+      throw new Error(`Missing variable ${name} for provider ${providerId}`)
+    return value
+  })
+
+const applyQuery = (baseURL: string, query: Record<string, string>, providerId: string, variables?: Record<string, string>): string => {
+  const url = new URL(baseURL)
+  for (const [key, template] of Object.entries(query)) {
+    if (!url.searchParams.has(key))
+      url.searchParams.set(key, interpolate(template, providerId, variables))
+  }
+  return url.toString()
+}
+
+const buildHeaders = (
+  route: Route,
+  providerId: string,
+  apiKey: string | undefined,
+  callerHeaders: Record<string, string | undefined>,
+  variables?: Record<string, string>,
+): Record<string, string | undefined> => {
+  const callerKeys = new Set(
+    Object.entries(callerHeaders)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key.toLowerCase()),
+  )
+  const headers: Record<string, string | undefined> = {}
+  if (route.headers != null) {
+    for (const [key, template] of Object.entries(route.headers)) {
+      if (!callerKeys.has(key.toLowerCase()))
+        headers[key] = interpolate(template, providerId, variables)
+    }
+  }
+  if (route.auth != null && apiKey != null && apiKey !== '' && !callerKeys.has(route.auth.header.toLowerCase()))
+    headers[route.auth.header] = `${route.auth.prefix ?? ''}${apiKey}`
+  for (const [key, value] of Object.entries(callerHeaders)) {
+    if (value !== undefined)
+      headers[key] = value
+  }
+  return headers
+}
+
+const resolveBaseURLOverride = (baseURL: BaseURLInput | undefined, protocol: Protocol): string | undefined =>
+  baseURL == null
+    ? undefined
+    : typeof baseURL === 'string' || baseURL instanceof URL
+      ? baseURL.toString()
+      : baseURL[protocol]?.toString()
+
+const findRoute = <TModel extends string>(
+  provider: Provider<TModel>,
+  model: (string & {}) | TModel,
+  protocols: readonly string[],
+  baseURL?: BaseURLInput,
+): Route | undefined => {
+  const known = Object.hasOwn(provider.models, model) ? provider.models[model as TModel] : undefined
+  if (known != null) {
+    const allowed = new Set(protocols)
+    const match = Object.values(known.routes).find(route => route != null && allowed.has(route.protocol))
+    if (match != null)
+      return match
+  }
+
+  for (const protocol of protocols) {
+    const fallback = provider.defaults?.[protocol]
+    if (fallback != null)
+      return { ...fallback, protocol }
+  }
+
+  for (const protocol of protocols) {
+    const override = resolveBaseURLOverride(baseURL, protocol)
+    if (override != null)
+      return { baseURL: override, protocol }
+  }
+
+  return undefined
+}
+
+export const resolveRoute = <TModel extends string>(
+  provider: Provider<TModel>,
+  model: (string & {}) | TModel,
+  options: ResolveRouteOptions,
+): ResolvedRoute => {
+  const protocols = typeof options.protocols === 'string' ? [options.protocols] : options.protocols
+  const route = findRoute(provider, model, protocols, options.baseURL)
+  if (route == null)
+    throw new Error(`No ${protocols.join(' or ')} route for model ${model} on provider ${provider.id}`)
+
+  const rawBaseURL = interpolate(resolveBaseURLOverride(options.baseURL, route.protocol) ?? route.baseURL, provider.id, options.variables)
+  const baseURL = route.query == null ? rawBaseURL : applyQuery(rawBaseURL, route.query, provider.id, options.variables)
+  const apiKey = typeof options.apiKey === 'function' ? options.apiKey() : options.apiKey
+  const callerHeaders = typeof options.headers === 'function' ? options.headers() : (options.headers ?? {})
+  const headers = buildHeaders(route, provider.id, apiKey, callerHeaders, options.variables)
+
+  const httpOptions: HttpOptions = { baseURL, model }
+  if (route.auth == null && apiKey !== undefined)
+    httpOptions.apiKey = apiKey
+  if (options.extraBody !== undefined)
+    httpOptions.extraBody = options.extraBody
+  if (options.fetch !== undefined)
+    httpOptions.fetch = options.fetch
+  if (Object.keys(headers).length > 0)
+    httpOptions.headers = headers
+  if (route.path !== undefined)
+    httpOptions.path = route.path
+
+  return { options: httpOptions, protocol: route.protocol, route }
+}
