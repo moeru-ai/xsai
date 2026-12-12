@@ -94,7 +94,6 @@ export const createProvider = <
 ): ProviderClient<TModels, TProtocols> => {
   const { baseURL: endpointBaseURL, provider } = normalizeInput(input)
   const providerBaseURL = mergeBaseURL(endpointBaseURL, options.baseURL)
-  const opencodeSession = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
 
   const toRouteOptions = (call: ModelCallOptions = {}) => ({
     apiKey: call.apiKey ?? options.apiKey,
@@ -102,7 +101,7 @@ export const createProvider = <
     extraBody: options.extraBody == null && call.extraBody == null ? undefined : { ...options.extraBody, ...call.extraBody },
     fetch: call.fetch ?? options.fetch,
     headers: resolveHeaders(options.headers, call.headers),
-    variables: { OPENCODE_SESSION: opencodeSession, ...options.variables, ...call.variables },
+    variables: options.variables == null && call.variables == null ? undefined : { ...options.variables, ...call.variables },
   })
 
   const makeModality = (modality: Modality) =>

@@ -2,7 +2,7 @@ import type { BaseURLInput, HttpOptions, Protocol, Provider, ProviderModelId, Pr
 
 import { XSAIError } from '@xsai/shared'
 
-const TEMPLATE = /\$\{(\w+)\}/g
+const TEMPLATE = /\$\{(\w+)(?::-([^}]*))?\}/g
 
 export const extractVariables = (values: readonly (string | undefined)[]): string[] | undefined => {
   const vars = new Set<string>()
@@ -16,11 +16,13 @@ export const extractVariables = (values: readonly (string | undefined)[]): strin
 }
 
 const interpolate = (template: string, providerId: string, variables?: Record<string, string>): string =>
-  template.replace(TEMPLATE, (_, name: string) => {
+  template.replace(TEMPLATE, (_, name: string, fallback?: string) => {
     const value = variables?.[name]
-    if (value === undefined)
-      throw new XSAIError('invalid-input', `Missing variable ${name} for provider ${providerId}`)
-    return value
+    if (value !== undefined)
+      return value
+    if (fallback !== undefined)
+      return fallback
+    throw new XSAIError('invalid-input', `Missing variable ${name} for provider ${providerId}`)
   })
 
 const applyQuery = (baseURL: string, query: Record<string, string>, providerId: string, variables?: Record<string, string>): string => {

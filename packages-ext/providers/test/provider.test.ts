@@ -225,12 +225,12 @@ describe('createProvider (core)', () => {
     })
   })
 
-  it('falls back to a stable per-provider random string for OPENCODE_SESSION when not provided', () => {
+  it('falls back to template default value when OPENCODE_SESSION is not provided', () => {
     const opencode: Provider = {
       defaults: {
         messages: {
           baseURL: 'https://opencode.ai/inference/go/anthropic/v1/',
-          headers: { 'x-opencode-session': '${OPENCODE_SESSION}' },
+          headers: { 'x-opencode-session': '${OPENCODE_SESSION:-xsai}' },
           variables: ['OPENCODE_SESSION'],
         },
       },
@@ -244,10 +244,7 @@ describe('createProvider (core)', () => {
       apiKey: 'oc-key',
       protocols: { text: { messages: makeLanguage('messages') } },
     })
-    const first = client.text('claude-4').options.headers?.['x-opencode-session']
-    const second = client.text('claude-4').options.headers?.['x-opencode-session']
-    expect(first).toMatch(/^[a-z0-9]+$/)
-    expect(second).toBe(first)
+    expect(client.text('claude-4').options.headers?.['x-opencode-session']).toBe('xsai')
 
     const overridden = client.text('claude-4', { variables: { OPENCODE_SESSION: 'custom-session' } })
     expect(overridden.options.headers?.['x-opencode-session']).toBe('custom-session')

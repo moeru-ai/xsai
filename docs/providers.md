@@ -76,8 +76,8 @@ const openai = all.provider('openai')
 await generateText(openai.text('gpt-5'), { input: 'Hello.' })
 ```
 
-For `opencode` and `opencode-go`, `createProvider` generates one random string for the `OPENCODE_SESSION` variable.
-Every call on that provider reuses that session ID unless you pass `OPENCODE_SESSION` in `variables` or set the `x-opencode-session` header.
+For `opencode` and `opencode-go`, the built-in route patch sets `x-opencode-session` to `${OPENCODE_SESSION:-xsai}`.
+Pass `OPENCODE_SESSION` in `variables` or override the `x-opencode-session` header to use your own session ID.
 
 ## Use a local or custom endpoint
 
