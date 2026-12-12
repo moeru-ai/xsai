@@ -12,6 +12,10 @@ import type {
 
 export type BaseURLInput = Partial<Record<Protocol, string | URL>> | string | URL
 
+export type Modality = 'decision' | 'embed' | 'image' | 'speech' | 'text' | 'transcription'
+
+export declare const providerModels: unique symbol
+
 export interface Model {
   capabilities?: ModelCapabilities
   cost?: ModelCost
@@ -26,13 +30,14 @@ export interface Model {
   type: ModelType
 }
 
-export interface Provider<TModel extends string = string> {
+export interface Provider<TModels extends ProviderModels = ProviderModels> {
   defaults?: Partial<Record<Protocol, RouteDefaults>>
   doc?: string
   env: string[]
   id: string
-  models: Record<TModel, Model>
+  models: Record<string, Model>
   name: string
+  readonly [providerModels]?: TModels
 }
 
 export interface ProviderEndpoint {
@@ -41,7 +46,14 @@ export interface ProviderEndpoint {
   name?: string
 }
 
-export type ProviderInput<TModel extends string = string> = Provider<TModel> | ProviderEndpoint
+export type ProviderInput<TModels extends ProviderModels = ProviderModels> = Provider<TModels> | ProviderEndpoint
+
+export type ProviderModelId<TModels extends ProviderModels = ProviderModels>
+  = [NonNullable<TModels[keyof TModels]> & string] extends [never]
+    ? string
+    : NonNullable<TModels[keyof TModels]> & string
+
+export type ProviderModels = Partial<Record<Modality, string>>
 
 export type ProvidersData<TId extends string = string> = Record<TId, ProviderInput>
 

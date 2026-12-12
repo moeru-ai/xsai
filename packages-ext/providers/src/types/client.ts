@@ -1,7 +1,7 @@
 import type { Fetch, HttpOptions } from '@xsai/shared'
 
 import type { Protocol } from './models-dev'
-import type { BaseURLInput, Provider, ProvidersData, Route } from './provider'
+import type { BaseURLInput, Modality, Provider, ProviderModelId, ProviderModels, ProvidersData, Route } from './provider'
 
 declare module '@xsai/shared' {
   interface XSAIErrorCauseMap {
@@ -17,14 +17,15 @@ export type ApiKeyInput = (() => string | undefined) | string
 
 export type HeadersInput = (() => Record<string, string | undefined>) | Record<string, string | undefined>
 
-export type Modality = 'decision' | 'embed' | 'image' | 'speech' | 'text' | 'transcription'
-
-export type ModalityMethods<TModel extends string, TProtocols extends ProtocolAdapters> = {
+export type ModalityMethods<TModels extends ProviderModels, TProtocols extends ProtocolAdapters> = {
   [K in Modality]: (
-    model: TModel,
+    model: ModalityModel<TModels, K> | (string & {}),
     options?: ModelCallOptions<ProtocolKeys<TProtocols[K]>>,
   ) => ProtocolReturn<TProtocols[K]>
 }
+
+export type ModalityModel<TModels extends ProviderModels, K extends Modality>
+  = K extends keyof TModels ? NonNullable<TModels[K]> & string : never
 
 export interface ModelCallOptions<TProtocol extends string = Protocol> {
   apiKey?: ApiKeyInput
@@ -63,12 +64,12 @@ export type ProtocolReturn<TGroup, TFallback = unknown>
     : TFallback
 
 export type ProviderClient<
-  TModel extends string = string,
+  TModels extends ProviderModels = ProviderModels,
   TProtocols extends ProtocolAdapters = ProtocolAdapters,
-> = ModalityMethods<(string & {}) | TModel, TProtocols> & {
-  readonly data: Provider<TModel>
+> = ModalityMethods<TModels, TProtocols> & {
+  readonly data: Provider<TModels>
   models: (options?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>) => ModelCatalogReturn<TProtocols['models']>
-  resolve: (model: (string & {}) | TModel, options: ResolveRouteOptions) => ResolvedRoute
+  resolve: (model: ProviderModelId<TModels> | (string & {}), options: ResolveRouteOptions) => ResolvedRoute
 }
 
 export interface ProviderOptions<TProtocols extends ProtocolAdapters = ProtocolAdapters> {
@@ -82,16 +83,31 @@ export interface ProviderOptions<TProtocols extends ProtocolAdapters = ProtocolA
 }
 
 export type ProvidersClient<
-  TId extends string = string,
+  TData extends ProvidersData = ProvidersData,
   TProtocols extends ProtocolAdapters = ProtocolAdapters,
-> = ModalityMethods<`${TId}/${string}` | (string & {}), TProtocols> & {
-  readonly data: ProvidersData<TId>
+> = ProvidersModalityMethods<TData, TProtocols> & {
+  readonly data: TData
   models: (
-    providerId: (string & {}) | TId,
+    providerId: (keyof TData & string) | (string & {}),
     options?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>,
   ) => ModelCatalogReturn<TProtocols['models']>
-  resolve: (model: `${TId}/${string}` | (string & {}), options: ResolveRouteOptions) => ResolvedRoute
+  resolve: (model: ProvidersModelId<TData> | (string & {}), options: ResolveRouteOptions) => ResolvedRoute
 }
+
+export type ProvidersModalityMethods<TData extends ProvidersData, TProtocols extends ProtocolAdapters> = {
+  [K in Modality]: (
+    model: ProvidersModalityModel<TData, K> | (string & {}),
+    options?: ModelCallOptions<ProtocolKeys<TProtocols[K]>>,
+  ) => ProtocolReturn<TProtocols[K]>
+}
+
+export type ProvidersModalityModel<TData extends ProvidersData, K extends Modality> = {
+  [TId in keyof TData & string]: `${TId}/${TData[TId] extends Provider<infer TModels> ? ModalityModel<TModels, K> : string}`
+}[keyof TData & string]
+
+export type ProvidersModelId<TData extends ProvidersData> = {
+  [TId in keyof TData & string]: `${TId}/${TData[TId] extends Provider<infer TModels> ? ProviderModelId<TModels> : string}`
+}[keyof TData & string]
 
 export interface ProvidersOptions<TProtocols extends ProtocolAdapters = ProtocolAdapters> {
   apiKey?: ((provider: Provider) => string | undefined) | string

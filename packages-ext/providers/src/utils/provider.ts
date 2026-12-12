@@ -8,6 +8,8 @@ import type {
   Provider,
   ProviderClient,
   ProviderInput,
+  ProviderModelId,
+  ProviderModels,
   ProviderOptions,
   ProvidersClient,
   ProvidersData,
@@ -23,10 +25,10 @@ export type ProtocolLoader = () => Promise<ProtocolAdapters>
 
 const MODALITIES: readonly Modality[] = ['decision', 'embed', 'image', 'speech', 'text', 'transcription']
 
-const normalizeInput = <TModel extends string>(
-  input: ProviderInput<TModel>,
+const normalizeInput = <TModels extends ProviderModels>(
+  input: ProviderInput<TModels>,
   fallbackId = 'custom',
-): { baseURL?: BaseURLInput, provider: Provider<TModel> } => {
+): { baseURL?: BaseURLInput, provider: Provider<TModels> } => {
   if (!('baseURL' in input))
     return { provider: input }
   const id = input.id ?? fallbackId
@@ -35,7 +37,7 @@ const normalizeInput = <TModel extends string>(
     provider: {
       env: [],
       id,
-      models: {} as Record<TModel, Provider['models'][string]>,
+      models: {},
       name: input.name ?? id,
     },
   }
@@ -83,13 +85,13 @@ const invokeProtocol = (
 }
 
 export const createProvider = <
-  TModel extends string = string,
+  TModels extends ProviderModels = ProviderModels,
   TProtocols extends ProtocolAdapters = ProtocolAdapters,
 >(
-  input: ProviderInput<TModel>,
+  input: ProviderInput<TModels>,
   options: ProviderOptions<TProtocols> = {},
   loadProtocols?: ProtocolLoader,
-): ProviderClient<TModel, TProtocols> => {
+): ProviderClient<TModels, TProtocols> => {
   const { baseURL: endpointBaseURL, provider } = normalizeInput(input)
   const providerBaseURL = mergeBaseURL(endpointBaseURL, options.baseURL)
   const opencodeSession = crypto.randomUUID()
@@ -104,7 +106,7 @@ export const createProvider = <
   })
 
   const makeModality = (modality: Modality) =>
-    (model: (string & {}) | TModel, call: ModelCallOptions = {}) => {
+    (model: ProviderModelId<TModels> | (string & {}), call: ModelCallOptions = {}) => {
       const explicit = options.protocols?.[modality]
       const routeOptions = toRouteOptions(call)
       if (loadProtocols == null)
@@ -144,12 +146,12 @@ export const createProvider = <
   const client: Record<string, unknown> = {
     data: provider,
     models,
-    resolve: (model: (string & {}) | TModel, call: ResolveRouteOptions) =>
+    resolve: (model: ProviderModelId<TModels> | (string & {}), call: ResolveRouteOptions) =>
       resolveRoute(provider, model, { ...toRouteOptions(call), protocols: call.protocols }),
   }
   for (const modality of MODALITIES)
     client[modality] = makeModality(modality)
-  return client as ProviderClient<TModel, TProtocols>
+  return client as ProviderClient<TModels, TProtocols>
 }
 
 const splitSpec = (spec: string): readonly [string, string] => {
@@ -160,21 +162,21 @@ const splitSpec = (spec: string): readonly [string, string] => {
 }
 
 export const createProviders = <
-  TId extends string = string,
+  TData extends ProvidersData = ProvidersData,
   TProtocols extends ProtocolAdapters = ProtocolAdapters,
 >(
-  data: ProvidersData<TId>,
+  data: TData,
   options: ProvidersOptions<TProtocols> = {},
   loadProtocols?: ProtocolLoader,
-): ProvidersClient<TId, TProtocols> => {
-  const cache = new Map<string, ProviderClient<string, TProtocols>>()
+): ProvidersClient<TData, TProtocols> => {
+  const cache = new Map<string, ProviderClient<ProviderModels, TProtocols>>()
 
-  const getClient = (providerId: string): ProviderClient<string, TProtocols> => {
+  const getClient = (providerId: string): ProviderClient<ProviderModels, TProtocols> => {
     const existing = cache.get(providerId)
     if (existing != null)
       return existing
 
-    const entry = Object.hasOwn(data, providerId) ? data[providerId as TId] : undefined
+    const entry = Object.hasOwn(data, providerId) ? data[providerId] : undefined
     if (entry == null)
       throw new XSAIError('invalid-input', `Unknown provider "${providerId}"`)
 
@@ -209,7 +211,7 @@ export const createProviders = <
 
   const client: Record<string, unknown> = {
     data,
-    models: (providerId: (string & {}) | TId, call?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>) =>
+    models: (providerId: (keyof TData & string) | (string & {}), call?: Omit<ModelCallOptions, 'extraBody' | 'protocol'>) =>
       getClient(providerId).models(call),
     resolve: (spec: string, call: ResolveRouteOptions) => {
       const [providerId, modelId] = splitSpec(spec)
@@ -218,5 +220,5 @@ export const createProviders = <
   }
   for (const modality of MODALITIES)
     client[modality] = delegate(modality)
-  return client as ProvidersClient<TId, TProtocols>
+  return client as ProvidersClient<TData, TProtocols>
 }

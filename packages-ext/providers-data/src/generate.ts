@@ -1,4 +1,4 @@
-import type { ModelType, NormalizeOptions, Protocol, Provider } from '@xsai-ext/providers/core'
+import type { Modality, ModelType, NormalizeOptions, Protocol, Provider } from '@xsai-ext/providers/core'
 
 import { normalizeModelsDev, PROTOCOL_MAP } from '@xsai-ext/providers/core'
 
@@ -67,12 +67,38 @@ const literalUnion = (ids: readonly string[]): string =>
 export const renderProviderModule = (provider: Provider): string =>
   `export default ${JSON.stringify(provider)}\n`
 
+const TYPE_TO_MODALITY: Partial<Record<ModelType, Modality>> = {
+  chat: 'text',
+  decision: 'decision',
+  embedding: 'embed',
+  image: 'image',
+  speech: 'speech',
+  transcription: 'transcription',
+}
+
 export const renderProviderTypes = (provider: Provider): string => {
-  const modelIds = Object.keys(provider.models)
+  const byModality: Partial<Record<Modality, string[]>> = {}
+  for (const [id, model] of Object.entries(provider.models)) {
+    const modality = TYPE_TO_MODALITY[model.type]
+    if (modality == null)
+      continue
+    const list = byModality[modality] ?? []
+    list.push(id)
+    byModality[modality] = list
+  }
+
+  const entries = (Object.entries(byModality) as [Modality, string[]][])
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([modality, ids]) => `  ${modality}: ${literalUnion(ids)}`)
+
+  const typeArg = entries.length === 0
+    ? '{}'
+    : `{\n${entries.join('\n')}\n}`
+
   return [
     'import type { Provider } from \'@xsai-ext/providers/core\'',
     '',
-    `declare const provider: Provider<${literalUnion(modelIds)}>`,
+    `declare const provider: Provider<${typeArg}>`,
     'export default provider',
     '',
   ].join('\n')

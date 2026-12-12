@@ -17,7 +17,11 @@ const makeSpeech = (options: HttpOptions): FakeSpeechModel => ({ kind: 'speech',
 const makeEmbedding = (options: HttpOptions): FakeEmbeddingModel => ({ kind: 'embedding', options })
 const makeCatalog = (options: Omit<HttpOptions, 'extraBody' | 'model' | 'path'>): FakeCatalog => ({ kind: 'catalog', options })
 
-const gateway: Provider<'claude-4' | 'embed-1' | 'gemini-3' | 'gpt-5' | 'tts-1'> = {
+const gateway: Provider<{
+  embed: 'embed-1'
+  speech: 'tts-1'
+  text: 'claude-4' | 'gemini-3' | 'gpt-5'
+}> = {
   defaults: {
     chat: { baseURL: 'https://gw.example.com/v1/' },
     responses: { baseURL: 'https://gw.example.com/v1/' },
@@ -89,6 +93,9 @@ describe('createProvider (core)', () => {
     })
 
     expect(data.id).toBe('gateway')
+    expectTypeOf(text).parameter(0).toEqualTypeOf<'claude-4' | 'gemini-3' | 'gpt-5' | (string & {})>()
+    expectTypeOf(embed).parameter(0).toEqualTypeOf<'embed-1' | (string & {})>()
+    expectTypeOf(speech).parameter(0).toEqualTypeOf<'tts-1' | (string & {})>()
 
     const claude = text('claude-4')
     expectTypeOf(claude).toEqualTypeOf<FakeLanguageModel>()

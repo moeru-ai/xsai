@@ -15,6 +15,7 @@ import type {
   ProtocolAdapters,
   ProviderClient,
   ProviderInput,
+  ProviderModels,
   ProviderOptions,
   ProvidersClient,
   ProvidersData,
@@ -54,19 +55,19 @@ export type MergedProtocols<TProtocols extends ProtocolAdapters> = {
 }
 
 export const createProvider = <
-  TModel extends string = string,
+  TModels extends ProviderModels = ProviderModels,
   TProtocols extends ProtocolAdapters = DefaultProtocols,
 >(
-  input: ProviderInput<TModel>,
+  input: ProviderInput<TModels>,
   options?: ProviderOptions<TProtocols>,
-): ProviderClient<TModel, MergedProtocols<TProtocols>> =>
-  createCoreProvider(input, options, discoverProtocols) as ProviderClient<TModel, MergedProtocols<TProtocols>>
+): ProviderClient<TModels, MergedProtocols<TProtocols>> =>
+  createCoreProvider(input, options, discoverProtocols) as ProviderClient<TModels, MergedProtocols<TProtocols>>
 
 export const createProviders = <
-  TId extends string = string,
+  TData extends ProvidersData = ProvidersData,
   TProtocols extends ProtocolAdapters = DefaultProtocols,
 >(
-  data: ProvidersData<TId>,
+  data: TData,
   options?: ProvidersOptions<TProtocols>,
-): ProvidersClient<TId, MergedProtocols<TProtocols>> =>
-  createCoreProviders(data, options, discoverProtocols) as ProvidersClient<TId, MergedProtocols<TProtocols>>
+): ProvidersClient<TData, MergedProtocols<TProtocols>> =>
+  createCoreProviders(data, options, discoverProtocols) as ProvidersClient<TData, MergedProtocols<TProtocols>>

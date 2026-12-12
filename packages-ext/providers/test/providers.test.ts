@@ -1,5 +1,5 @@
 /* eslint-disable no-template-curly-in-string */
-import type { HttpOptions, ProvidersData } from '../src/core'
+import type { HttpOptions, Provider, ProvidersData } from '../src/core'
 
 import { XSAIError } from '@xsai/shared'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -167,5 +167,25 @@ describe('createProviders (core)', () => {
     expect(() => image('openai/gpt-image-1')).toThrow(
       expect.objectContaining({ code: 'unsupported-protocol' }),
     )
+  })
+
+  it('preserves per-modality "provider/model" autocomplete when composing typed providers', () => {
+    const openai: Provider<{ embed: 'text-embedding-3-small', text: 'gpt-5' }> = data.openai as Provider<{ embed: 'text-embedding-3-small', text: 'gpt-5' }>
+    const anthropic: Provider<{ text: 'claude-4' }> = data['opencode-go'] as Provider<{ text: 'claude-4' }>
+
+    const composed = createProviders({
+      anthropic,
+      ollama: { baseURL: 'http://localhost:11434/v1/' },
+      openai,
+    }, {
+      protocols: {
+        embed: { embeddings: makeImage },
+        text: { chat: makeLanguage('chat'), messages: makeLanguage('messages'), responses: makeLanguage('responses') },
+      },
+    })
+
+    expectTypeOf(composed.text).parameter(0).toEqualTypeOf<'anthropic/claude-4' | 'openai/gpt-5' | `ollama/${string}` | (string & {})>()
+    expectTypeOf(composed.embed).parameter(0).toEqualTypeOf<'openai/text-embedding-3-small' | `ollama/${string}` | (string & {})>()
+    expectTypeOf(composed.models).parameter(0).toEqualTypeOf<'anthropic' | 'ollama' | 'openai' | (string & {})>()
   })
 })

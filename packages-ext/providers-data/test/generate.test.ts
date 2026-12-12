@@ -175,9 +175,9 @@ describe('providers-data generation', () => {
     const ids = Object.keys(providers)
 
     expect(renderProviderModule(providers.azure)).toBe(`export default ${JSON.stringify(providers.azure)}\n`)
-    expect(renderProviderTypes(providers.azure)).toContain('declare const provider: Provider<"gpt-5">')
+    expect(renderProviderTypes(providers.azure)).toContain('declare const provider: Provider<{\n  text: "gpt-5"\n}>')
     expect(renderProviderTypes({ env: [], id: 'empty', models: {}, name: 'Empty' }))
-      .toContain('declare const provider: Provider<never>')
+      .toContain('declare const provider: Provider<{}>')
 
     const fullJs = renderFullModule(ids)
     expect(fullJs).toContain('import p0 from \'./providers/azure.js\'')

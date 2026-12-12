@@ -1,4 +1,4 @@
-import type { BaseURLInput, HttpOptions, Protocol, Provider, ResolvedRoute, ResolveRouteOptions, Route } from '../types'
+import type { BaseURLInput, HttpOptions, Protocol, Provider, ProviderModelId, ProviderModels, ResolvedRoute, ResolveRouteOptions, Route } from '../types'
 
 import { XSAIError } from '@xsai/shared'
 
@@ -67,13 +67,13 @@ const resolveBaseURLOverride = (baseURL: BaseURLInput | undefined, protocol: Pro
       ? baseURL.toString()
       : baseURL[protocol]?.toString()
 
-const findRoute = <TModel extends string>(
-  provider: Provider<TModel>,
-  model: (string & {}) | TModel,
+const findRoute = <TModels extends ProviderModels>(
+  provider: Provider<TModels>,
+  model: ProviderModelId<TModels> | (string & {}),
   protocols: readonly string[],
   baseURL?: BaseURLInput,
 ): Route | undefined => {
-  const known = Object.hasOwn(provider.models, model) ? provider.models[model as TModel] : undefined
+  const known = Object.hasOwn(provider.models, model) ? provider.models[model] : undefined
   if (known != null) {
     const allowed = new Set(protocols)
     const match = Object.values(known.routes).find(route => route != null && allowed.has(route.protocol))
@@ -96,9 +96,9 @@ const findRoute = <TModel extends string>(
   return undefined
 }
 
-export const resolveRoute = <TModel extends string>(
-  provider: Provider<TModel>,
-  model: (string & {}) | TModel,
+export const resolveRoute = <TModels extends ProviderModels>(
+  provider: Provider<TModels>,
+  model: ProviderModelId<TModels> | (string & {}),
   options: ResolveRouteOptions,
 ): ResolvedRoute => {
   const protocols = typeof options.protocols === 'string' ? [options.protocols] : options.protocols

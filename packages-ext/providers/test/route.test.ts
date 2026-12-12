@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { resolveRoute } from '../src'
 
-const gateway: Provider<'claude-4' | 'gpt-5'> = {
+const gateway: Provider<{ text: 'claude-4' | 'gpt-5' }> = {
   defaults: {
     chat: { baseURL: 'https://gw.example.com/openai/v1/' },
     messages: { baseURL: 'https://gw.example.com/anthropic/v1/' },
@@ -78,7 +78,7 @@ describe('resolveRoute', () => {
   })
 
   it('supports declarative auth, headers, query, and baseURL template variables', () => {
-    const azure: Provider<'gpt-5'> = {
+    const azure: Provider<{ text: 'gpt-5' }> = {
       env: ['AZURE_API_KEY'],
       id: 'azure',
       models: {
@@ -120,7 +120,7 @@ describe('resolveRoute', () => {
   })
 
   it('lets caller headers and baseURL override route defaults without clobbering existing query params', () => {
-    const provider: Provider<'m1'> = {
+    const provider: Provider<{ text: 'm1' }> = {
       env: [],
       id: 'custom',
       models: {
@@ -162,7 +162,7 @@ describe('resolveRoute', () => {
   })
 
   it('throws clear errors when a variable or route is missing', () => {
-    const templated: Provider<'m1'> = {
+    const templated: Provider<{ text: 'm1' }> = {
       env: [],
       id: 'workers-ai',
       models: {
@@ -185,7 +185,7 @@ describe('resolveRoute', () => {
   })
 
   it('skips route header interpolation when caller already supplies that header and supports per-protocol baseURL', () => {
-    const opencode: Provider<'claude-4'> = {
+    const opencode: Provider<{ text: 'claude-4' }> = {
       env: ['OPENCODE_API_KEY'],
       id: 'opencode-go',
       models: {
