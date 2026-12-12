@@ -102,6 +102,16 @@ describe('fetchModelsDev', () => {
     await expect(fetchModelsDev({ fetch: networkFail })).rejects.toSatisfy(
       (err: unknown) => XSAIError.isInstance(err) && err.code === 'network-error',
     )
+
+    const badJson = respond(new Response('{invalid', { status: 200 }))
+    await expect(fetchModelsDev({ fetch: badJson.fetch })).rejects.toSatisfy(
+      (err: unknown) => XSAIError.isInstance(err) && err.code === 'invalid-response' && err.cause instanceof SyntaxError,
+    )
+
+    const badShape = respond(Response.json(null))
+    await expect(fetchModelsDev({ fetch: badShape.fetch })).rejects.toSatisfy(
+      (err: unknown) => XSAIError.isInstance(err) && err.code === 'invalid-response',
+    )
   })
 
   it('falls back to cached providers on network/HTTP errors when staleOnError is true', async () => {

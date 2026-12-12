@@ -105,8 +105,7 @@ const findRoute = <TModels extends ProviderModels>(
     if (match != null)
       return match
   }
-
-  if (provider.defaults != null) {
+  else if (provider.defaults != null) {
     const allowed = new Set(protocols)
     for (const [protocol, fallback] of Object.entries(provider.defaults)) {
       if (fallback != null && allowed.has(protocol))

@@ -206,37 +206,40 @@ describe('providers-data generation', () => {
     expect(() => verifyProvidersData(brokenAnthropic)).toThrow('provider "anthropic" is missing default "messages" route')
   })
 
-  it('caches ETag, skips on 304, and falls back to previous build on errors or failed verification', async () => {
+  it('caches ETag and raw JSON, rebuilds from cache on 304, and falls back to previous build on errors or failed verification', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'xsai-providers-data-'))
     const distDir = join(dir, 'dist')
-    const etagFile = join(dir, 'cache', 'etag')
+    const cacheDir = join(dir, 'cache')
+    const etagFile = join(cacheDir, 'etag')
 
     try {
       // Initial build fails with no previous dist -> throws.
       const failingFetch = vi.fn(async () => new Response('', { status: 503 }))
-      await expect(buildDist({ distDir, etagFile, fetch: failingFetch })).rejects.toThrow('HTTP 503')
+      await expect(buildDist({ cacheDir, distDir, fetch: failingFetch })).rejects.toThrow('HTTP 503')
 
-      // Successful build writes dist and caches ETag.
+      // Successful build writes dist and caches ETag + raw JSON.
       const okFetch = vi.fn(async () => Response.json(validCatalog, { headers: { etag: '"v1"' } }))
-      const first = await buildDist({ distDir, etagFile, fetch: okFetch })
-      expect(first).toEqual({ etag: '"v1"', modelCount: 6, providerCount: 6, status: 'built' })
+      const first = await buildDist({ cacheDir, distDir, fetch: okFetch })
+      expect(first).toEqual({ cached: false, etag: '"v1"', modelCount: 6, providerCount: 6, status: 'built' })
       expect((await readFile(etagFile, 'utf8')).trim()).toBe('"v1"')
       const initialIndex = await readFile(join(distDir, 'index.js'), 'utf8')
 
-      // Second build receives 304 -> skipped without rewriting dist.
+      // Second build receives 304 -> regenerates dist from cached raw JSON.
+      await rm(distDir, { force: true, recursive: true })
       const requests: Request[] = []
       const notModifiedFetch = vi.fn(async (req: Request) => {
         requests.push(req)
         return new Response(null, { status: 304 })
       })
-      const second = await buildDist({ distDir, etagFile, fetch: notModifiedFetch })
-      expect(second).toEqual({ etag: '"v1"', status: 'skipped' })
+      const second = await buildDist({ cacheDir, distDir, fetch: notModifiedFetch })
+      expect(second).toEqual({ cached: true, etag: '"v1"', modelCount: 6, providerCount: 6, status: 'built' })
       expect(requests[0].headers.get('if-none-match')).toBe('"v1"')
+      expect(await readFile(join(distDir, 'index.js'), 'utf8')).toBe(initialIndex)
 
       // Third build returns broken catalog -> verification fails, falls back to previous dist.
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const brokenFetch = vi.fn(async () => Response.json({ broken: validCatalog.google }, { headers: { etag: '"v2"' } }))
-      const third = await buildDist({ distDir, etagFile, fetch: brokenFetch })
+      const third = await buildDist({ cacheDir, distDir, fetch: brokenFetch })
       expect(third).toEqual({ status: 'fallback' })
       expect(warn).toHaveBeenCalled()
       expect(await readFile(join(distDir, 'index.js'), 'utf8')).toBe(initialIndex)

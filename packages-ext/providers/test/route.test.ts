@@ -68,6 +68,16 @@ describe('resolveRoute', () => {
     })
     expect(forced.protocol).toBe('chat')
 
+    expect(() => resolveRoute(gateway, 'claude-4', { protocols: ['responses'] }))
+      .toThrow('No responses route for model claude-4 on provider gateway')
+    expect(resolveRoute(gateway, 'claude-4', {
+      baseURL: 'https://custom.example.com/v1/',
+      protocols: ['responses'],
+    }).options).toEqual({
+      baseURL: 'https://custom.example.com/v1/',
+      model: 'claude-4',
+    })
+
     const unknown = resolveRoute(gateway, 'gpt-6-preview', {
       protocols: ['chat', 'responses'],
     })

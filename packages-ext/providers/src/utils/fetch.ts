@@ -54,9 +54,20 @@ export const fetchModelsDev = async (options: FetchModelsDevOptions = {}): Promi
     if (!response.ok)
       throw new HttpError({ body: await response.text(), headers: response.headers, status: response.status })
 
+    let providers: Record<string, Provider>
+    try {
+      providers = normalizeModelsDev(await response.json(), options)
+    }
+    catch (cause) {
+      options.signal?.throwIfAborted()
+      if (XSAIError.isInstance(cause))
+        throw cause
+      throw new XSAIError('invalid-response', `Failed to parse models.dev response from ${url.toString()}`, { cause })
+    }
+
     fresh = {
       etag: response.headers.get('etag') ?? undefined,
-      providers: normalizeModelsDev(await response.json(), options),
+      providers,
     }
   }
   catch (error) {
