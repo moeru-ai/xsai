@@ -1,9 +1,18 @@
-import type { SpeechModel, TranscriptionModel } from '@xsai/audio'
-import type { DecisionModel } from '@xsai/decide'
-import type { EmbeddingModel } from '@xsai/embed'
-import type { ImageModel } from '@xsai/image'
-import type { ModelCatalog } from '@xsai/model'
-import type { LanguageModel } from '@xsai/text'
+import type { SpeechModel as AudioSpeechModel, TranscriptionModel as AudioTranscriptionModel } from '@xsai/audio'
+import type { DecisionModel as DecideModel } from '@xsai/decide'
+import type { EmbeddingModel as EmbedModel } from '@xsai/embed'
+import type { ImageModel as GenImageModel } from '@xsai/image'
+import type { ModelCatalog as ModelListCatalog } from '@xsai/model'
+import type { LanguageModel as TextLanguageModel } from '@xsai/text'
+import type {
+  DecisionModel as XsaiDecisionModel,
+  EmbeddingModel as XsaiEmbeddingModel,
+  ImageModel as XsaiImageModel,
+  LanguageModel as XsaiLanguageModel,
+  ModelCatalog as XsaiModelCatalog,
+  SpeechModel as XsaiSpeechModel,
+  TranscriptionModel as XsaiTranscriptionModel,
+} from 'xsai'
 
 import type {
   Adapter,
@@ -32,13 +41,20 @@ export type { NormalizeOptions } from './utils/normalize'
 export { resolveRoute } from './utils/route'
 
 export interface DefaultProtocols extends ProtocolAdapters {
-  decision: { decisions: Adapter<DecisionModel>, systemone: Adapter<DecisionModel> }
-  embed: { embeddings: Adapter<EmbeddingModel> }
-  image: { generations: Adapter<ImageModel> }
-  models: ModelCatalogAdapter<ModelCatalog>
-  speech: { speech: Adapter<SpeechModel> }
-  text: { chat: Adapter<LanguageModel>, messages: Adapter<LanguageModel>, responses: Adapter<LanguageModel> }
-  transcription: { transcriptions: Adapter<TranscriptionModel> }
+  decision: {
+    decisions: Adapter<FallbackModel<DecideModel, XsaiDecisionModel>>
+    systemone: Adapter<FallbackModel<DecideModel, XsaiDecisionModel>>
+  }
+  embed: { embeddings: Adapter<FallbackModel<EmbedModel, XsaiEmbeddingModel>> }
+  image: { generations: Adapter<FallbackModel<GenImageModel, XsaiImageModel>> }
+  models: ModelCatalogAdapter<FallbackModel<ModelListCatalog, XsaiModelCatalog>>
+  speech: { speech: Adapter<FallbackModel<AudioSpeechModel, XsaiSpeechModel>> }
+  text: {
+    chat: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
+    messages: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
+    responses: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
+  }
+  transcription: { transcriptions: Adapter<FallbackModel<AudioTranscriptionModel, XsaiTranscriptionModel>> }
 }
 
 export type MergedProtocols<TProtocols extends ProtocolAdapters> = {
@@ -50,6 +66,11 @@ export type MergedProtocols<TProtocols extends ProtocolAdapters> = {
     ? DefaultProtocols['models']
     : NonNullable<TProtocols['models']>
 }
+
+type FallbackModel<TSub, TUmbrella>
+  = 0 extends (1 & TSub)
+    ? 0 extends (1 & TUmbrella) ? unknown : TUmbrella
+    : TSub
 
 export const createProvider = <
   TModels extends ProviderModels = ProviderModels,
