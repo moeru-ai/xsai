@@ -1,5 +1,7 @@
 import type { BaseURLInput, HttpOptions, Protocol, Provider, ResolvedRoute, ResolveRouteOptions, Route } from '../types'
 
+import { XSAIError } from '@xsai/shared'
+
 const TEMPLATE = /\$\{(\w+)\}/g
 
 export const extractVariables = (values: readonly (string | undefined)[]): string[] | undefined => {
@@ -17,7 +19,7 @@ const interpolate = (template: string, providerId: string, variables?: Record<st
   template.replace(TEMPLATE, (_, name: string) => {
     const value = variables?.[name]
     if (value === undefined)
-      throw new Error(`Missing variable ${name} for provider ${providerId}`)
+      throw new XSAIError('invalid-input', `Missing variable ${name} for provider ${providerId}`)
     return value
   })
 
@@ -102,7 +104,7 @@ export const resolveRoute = <TModel extends string>(
   const protocols = typeof options.protocols === 'string' ? [options.protocols] : options.protocols
   const route = findRoute(provider, model, protocols, options.baseURL)
   if (route == null)
-    throw new Error(`No ${protocols.join(' or ')} route for model ${model} on provider ${provider.id}`)
+    throw new XSAIError('unsupported-protocol', `No ${protocols.join(' or ')} route for model ${model} on provider ${provider.id}`)
 
   const rawBaseURL = interpolate(resolveBaseURLOverride(options.baseURL, route.protocol) ?? route.baseURL, provider.id, options.variables)
   const baseURL = route.query == null ? rawBaseURL : applyQuery(rawBaseURL, route.query, provider.id, options.variables)

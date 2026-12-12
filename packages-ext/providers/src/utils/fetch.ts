@@ -3,6 +3,8 @@ import type { Fetch, Promisable } from '@xsai/shared'
 import type { Provider } from '../types'
 import type { NormalizeOptions } from './normalize'
 
+import { HttpError, XSAIError } from '@xsai/shared'
+
 import { normalizeModelsDev } from './normalize'
 
 export const MODELS_DEV_URL = 'https://models.dev/experimental/v2.0/api.json'
@@ -37,15 +39,20 @@ export const fetchModelsDev = async (options: FetchModelsDevOptions = {}): Promi
       headers: cached?.etag == null ? undefined : { 'If-None-Match': cached.etag },
       signal: options.signal,
     })
-    const response = await (options.fetch ?? fetch)(request)
+    const response = await (options.fetch ?? fetch)(request).catch((cause: unknown): never => {
+      options.signal?.throwIfAborted()
+      throw new XSAIError('network-error', `request to ${url.toString()} failed`, {
+        cause: cause ?? new Error('fetch rejected without a reason'),
+      })
+    })
 
     if (response.status === 304) {
       if (cached == null)
-        throw new Error('Unexpected HTTP 304 without cached models.dev data')
+        throw new XSAIError('invalid-response', 'Unexpected HTTP 304 without cached models.dev data')
       return cached.providers
     }
     if (!response.ok)
-      throw new Error(`Failed to fetch ${url.toString()}: HTTP ${response.status}`)
+      throw new HttpError({ body: await response.text(), headers: response.headers, status: response.status })
 
     fresh = {
       etag: response.headers.get('etag') ?? undefined,

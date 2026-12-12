@@ -3,6 +3,12 @@ import type { Fetch, HttpOptions } from '@xsai/shared'
 import type { Protocol } from './models-dev'
 import type { BaseURLInput, Provider, ProvidersData, Route } from './provider'
 
+declare module '@xsai/shared' {
+  interface XSAIErrorCauseMap {
+    'unsupported-protocol': undefined
+  }
+}
+
 export type { Fetch, HttpOptions }
 
 export type Adapter<TModel = unknown> = (options: HttpOptions) => TModel

@@ -1,6 +1,7 @@
 /* eslint-disable no-template-curly-in-string */
 import type { HttpOptions, ProvidersData } from '../src/core'
 
+import { XSAIError } from '@xsai/shared'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import { createProviders } from '../src/core'
@@ -155,12 +156,16 @@ describe('createProviders (core)', () => {
     })
   })
 
-  it('throws clear errors for malformed identifiers or unknown providers', () => {
-    const { text } = createProviders(data, {
+  it('throws typed XSAIError for malformed identifiers, unknown providers, and unsupported protocols', () => {
+    const { image, text } = createProviders(data, {
       protocols: { text: { chat: makeLanguage('chat') } },
     })
 
+    expect(() => text('gpt-5')).toThrow(XSAIError)
     expect(() => text('gpt-5')).toThrow('Expected "provider/model" identifier, received "gpt-5"')
     expect(() => text('unknown/gpt-5')).toThrow('Unknown provider "unknown"')
+    expect(() => image('openai/gpt-image-1')).toThrow(
+      expect.objectContaining({ code: 'unsupported-protocol' }),
+    )
   })
 })

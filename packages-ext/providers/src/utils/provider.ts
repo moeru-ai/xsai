@@ -15,6 +15,8 @@ import type {
   ResolveRouteOptions,
 } from '../types'
 
+import { XSAIError } from '@xsai/shared'
+
 import { resolveRoute } from './route'
 
 export type ProtocolLoader = () => Promise<ProtocolAdapters>
@@ -72,11 +74,11 @@ const invokeProtocol = (
 ): unknown => {
   const protocols = protocol == null ? Object.keys(group).filter(k => group[k] != null) : [protocol]
   if (protocols.length === 0)
-    throw new Error(`No ${modality} protocol adapters registered for provider ${provider.id}`)
+    throw new XSAIError('unsupported-protocol', `No ${modality} protocol adapters registered for provider ${provider.id}`)
   const resolved = resolveRoute(provider, model, { ...routeOptions, protocols })
   const adapter = group[resolved.protocol]
   if (adapter == null)
-    throw new Error(`No ${modality} protocol adapter registered for protocol ${resolved.protocol}`)
+    throw new XSAIError('unsupported-protocol', `No ${modality} protocol adapter registered for protocol ${resolved.protocol}`)
   return adapter(resolved.options)
 }
 
@@ -120,17 +122,17 @@ export const createProvider = <
     const protocols = ['models', 'chat', 'responses', ...extraDefaults]
     const routeOptions = toRouteOptions(call)
     if (routeOptions.baseURL == null && Object.keys(provider.defaults ?? {}).length === 0)
-      throw new Error(`No models route for provider ${provider.id}`)
+      throw new XSAIError('unsupported-protocol', `No models route for provider ${provider.id}`)
     const { extraBody: _e, model: _m, path: _p, ...httpOptions } = resolveRoute(provider, '', { ...routeOptions, protocols }).options
     if (options.protocols?.models != null)
       return options.protocols.models(httpOptions)
     if (loadProtocols == null)
-      throw new Error(`No models protocol adapter registered for provider ${provider.id}`)
+      throw new XSAIError('unsupported-protocol', `No models protocol adapter registered for provider ${provider.id}`)
 
     const getCatalog = lazyOnce(async () => {
       const discovered = await loadProtocols()
       if (discovered.models == null)
-        throw new Error(`No models protocol adapter registered for provider ${provider.id}`)
+        throw new XSAIError('unsupported-protocol', `No models protocol adapter registered for provider ${provider.id}`)
       return discovered.models(httpOptions) as { list: (opts?: unknown) => Promise<unknown>, retrieve: (opts: unknown) => Promise<unknown> }
     })
     return {
@@ -153,7 +155,7 @@ export const createProvider = <
 const splitSpec = (spec: string): readonly [string, string] => {
   const slash = spec.indexOf('/')
   if (slash <= 0 || slash === spec.length - 1)
-    throw new Error(`Expected "provider/model" identifier, received "${spec}"`)
+    throw new XSAIError('invalid-input', `Expected "provider/model" identifier, received "${spec}"`)
   return [spec.slice(0, slash), spec.slice(slash + 1)]
 }
 
@@ -174,7 +176,7 @@ export const createProviders = <
 
     const entry = Object.hasOwn(data, providerId) ? data[providerId as TId] : undefined
     if (entry == null)
-      throw new Error(`Unknown provider "${providerId}"`)
+      throw new XSAIError('invalid-input', `Unknown provider "${providerId}"`)
 
     const { provider } = normalizeInput(entry, providerId)
     const { apiKey: apiKeyOpt, baseURL: baseURLOpt, headers: headersOpt } = options

@@ -1,5 +1,6 @@
 import type { ModelsDevCacheEntry } from '../src'
 
+import { HttpError, XSAIError } from '@xsai/shared'
 import { describe, expect, it, vi } from 'vitest'
 
 import { fetchModelsDev, MODELS_DEV_URL } from '../src'
@@ -85,13 +86,22 @@ describe('fetchModelsDev', () => {
     expect(providers2).toBe(providers1)
   })
 
-  it('forwards AbortSignal and throws on HTTP errors', async () => {
+  it('forwards AbortSignal and throws HttpError / XSAIError on HTTP or network errors', async () => {
     const abort = new AbortController()
-    const { fetch, requests } = respond(new Response('', { status: 503 }))
+    const { fetch, requests } = respond(new Response('unavailable', { status: 503 }))
 
-    await expect(fetchModelsDev({ fetch, signal: abort.signal })).rejects.toThrow('HTTP 503')
+    await expect(fetchModelsDev({ fetch, signal: abort.signal })).rejects.toSatisfy(
+      (err: unknown) => HttpError.isInstance(err) && err.status === 503 && err.body === 'unavailable',
+    )
     abort.abort()
     expect(requests[0].signal.aborted).toBe(true)
+
+    const networkFail = vi.fn(async () => {
+      throw new TypeError('socket closed')
+    })
+    await expect(fetchModelsDev({ fetch: networkFail })).rejects.toSatisfy(
+      (err: unknown) => XSAIError.isInstance(err) && err.code === 'network-error',
+    )
   })
 
   it('falls back to cached providers on network/HTTP errors when staleOnError is true', async () => {
