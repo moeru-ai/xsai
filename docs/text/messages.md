@@ -52,7 +52,7 @@ The adapter decides which Parts the service accepts.
 
 ## Send audio
 
-Chat accepts audio in user messages as raw base64 data:
+Chat and Responses accept audio in user messages as a base64 `data:` URL:
 
 ```ts
 import type { Message } from '@xsai/text'
