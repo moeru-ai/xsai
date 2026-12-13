@@ -77,7 +77,6 @@ const normalizeContentPart = (part: MessageContent): AssistantMessageContent | u
   if (part.type === 'refusal')
     return { refusal: part.refusal, type: 'refusal' }
   if (part.type === 'output_text') {
-    // TODO: Move citations to a first-class TextPart field.
     const citations = part.annotations
     return {
       ...(citations?.length ? { providerMetadata: { responses: { citations } } } : {}),

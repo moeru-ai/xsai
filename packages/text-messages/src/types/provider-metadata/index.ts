@@ -13,7 +13,6 @@ export interface MessagesMessageMetadata {
 export interface MessagesPartMetadata {
   /** Places a cache breakpoint at the end of this text part. */
   cacheControl?: MessagesCacheControl
-  // TODO: Move citations to a first-class TextPart field.
   citations?: MessagesCitation[]
   signature?: string
 }

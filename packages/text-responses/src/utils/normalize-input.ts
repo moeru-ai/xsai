@@ -60,7 +60,6 @@ const normalizeInputTextPart = (part: TextPart): InputTextContentParam => ({
 })
 
 const normalizeOutputTextPart = (part: TextPart): OutputTextContentParam => ({
-  // TODO: Move citations to a first-class TextPart field.
   // The generated OpenResponses type lists only URL citations.
   annotations: part.providerMetadata?.responses?.citations as OutputTextContentParam['annotations'],
   text: part.text,

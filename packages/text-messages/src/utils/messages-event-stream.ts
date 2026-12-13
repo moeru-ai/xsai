@@ -153,7 +153,6 @@ export class MessagesEventStream extends WireEventStream<MessagesEvent> {
         break
       case 'text':
         builder.start(event.index, 'text')
-        // TODO: Move citations to a first-class TextPart field.
         if (block.citations != null && block.citations.length > 0)
           this.citations.set(event.index, [...block.citations])
         if (block.text !== '')
