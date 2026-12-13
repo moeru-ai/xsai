@@ -23,6 +23,7 @@ export type ContentType = keyof ContentMap
 
 export interface FilePart {
   data: string | URL
+  detail?: 'auto' | 'high' | 'low'
   filename?: string
   type: 'file'
 }

@@ -103,7 +103,7 @@ An assistant message can also have an `id` and `providerMetadata`.
 | `text` | `text`, optional `providerMetadata`. |
 | `audio` | `data: string \| URL`, base64 `data:` URL. User input only. |
 | `image` | `data: string \| URL`, optional `detail: 'auto' \| 'high' \| 'low'`. |
-| `file` | `data: string \| URL`, optional `filename: string`. |
+| `file` | `data: string \| URL`, optional `filename: string`, optional `detail: 'auto' \| 'high' \| 'low'`. |
 | `tool-call` | `arguments: string`, `callId`, `id`, `name`. |
 | `tool-result` | `callId`, `output`, optional `isError`. `output` is a string or an array of `text` and `image` Parts. |
 | `reasoning` | `content`, an array of `{ type, text }` where `type` is `text`, `summary`, `encrypted`, or `redacted`. Optional `id` and `providerMetadata`. |

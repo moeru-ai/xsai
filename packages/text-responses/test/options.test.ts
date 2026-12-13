@@ -71,6 +71,30 @@ describe('responses options', () => {
     }])
   })
 
+  it('passes file detail through to input_file', async () => {
+    const { bodies, fetch } = captureRequests()
+    const model = responses({ baseURL: 'https://x/', fetch, model: 'm' })
+    const stream = await model({
+      input: [{
+        content: [
+          { data: 'https://example.com/report.pdf', detail: 'high', type: 'file' },
+          { data: 'data:application/pdf;base64,JVBERi0xLjc=', detail: 'low', type: 'file' },
+        ],
+        role: 'user',
+      }],
+    })
+    await stream.cancel()
+
+    expect(bodies[0].input).toEqual([{
+      content: [
+        { detail: 'high', file_url: 'https://example.com/report.pdf', type: 'input_file' },
+        { detail: 'low', file_data: 'data:application/pdf;base64,JVBERi0xLjc=', type: 'input_file' },
+      ],
+      role: 'user',
+      type: 'message',
+    }])
+  })
+
   it('does not store responses by default', async () => {
     const { bodies, fetch } = captureRequests()
     const model = responses({ baseURL: 'https://x/', fetch, model: 'm' })

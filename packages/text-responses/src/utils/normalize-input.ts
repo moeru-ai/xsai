@@ -37,9 +37,14 @@ interface InputAudioContentParam {
   type: 'input_audio'
 }
 
-type InputMessageContent = InputAudioContentParam | InputFileContentParam | InputImageContentParamAutoParam | InputTextContentParam
+type InputMessageContent = InputAudioContentParam | InputImageContentParamAutoParam | InputTextContentParam | ResponsesInputFileContentParam
 
 type ReplayItem = ItemParam | Record<string, unknown> | ResponsesUserMessageItemParam
+
+// The generated OpenResponses schema does not yet include OpenAI's `input_file.detail`.
+interface ResponsesInputFileContentParam extends InputFileContentParam {
+  detail?: 'auto' | 'high' | 'low'
+}
 
 interface ResponsesUserMessageItemParam extends Omit<UserMessageItemParam, 'content'> {
   content: InputMessageContent[] | string
@@ -72,13 +77,13 @@ const normalizeImagePart = (part: ImagePart): InputImageContentParamAutoParam =>
   type: 'input_image',
 })
 
-const normalizeFilePart = (part: FilePart): InputFileContentParam => {
+const normalizeFilePart = (part: FilePart): ResponsesInputFileContentParam => {
   const data = part.data.toString()
   const protocol = URL.parse(data)?.protocol
 
   return protocol === 'http:' || protocol === 'https:'
-    ? { file_url: data, filename: part.filename, type: 'input_file' }
-    : { file_data: data, filename: part.filename, type: 'input_file' }
+    ? { detail: part.detail, file_url: data, filename: part.filename, type: 'input_file' }
+    : { detail: part.detail, file_data: data, filename: part.filename, type: 'input_file' }
 }
 
 const normalizeReasoningPart = (part: ReasoningPart): ReasoningItemParam => {
