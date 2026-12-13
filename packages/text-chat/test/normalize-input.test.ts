@@ -42,7 +42,7 @@ describe('normalize input', () => {
       ],
     })).toEqual([
       {
-        content: [{ text: 'hi', type: 'text' }],
+        content: 'hi',
         refusal: 'I cannot help',
         role: 'assistant',
       },
@@ -83,18 +83,24 @@ describe('normalize input', () => {
         }],
       },
       { content: 'sunny', role: 'tool', tool_call_id: 'call_1' },
-      { content: [{ text: 'thanks', type: 'text' }], role: 'user' },
+      { content: 'thanks', role: 'user' },
     ])
   })
 
   it('never sends empty tool output', () => {
     expect(normalizeInput({
       input: [{
-        content: [{ callId: 'call_1', output: '', type: 'tool-result' }],
+        content: [
+          { callId: 'call_1', output: '', type: 'tool-result' },
+          { callId: 'call_2', output: [], type: 'tool-result' },
+          { callId: 'call_3', output: [{ text: 'ok', type: 'text' }], type: 'tool-result' },
+        ],
         role: 'user',
       }],
     })).toEqual([
       { content: '(no output)', role: 'tool', tool_call_id: 'call_1' },
+      { content: '(no output)', role: 'tool', tool_call_id: 'call_2' },
+      { content: 'ok', role: 'tool', tool_call_id: 'call_3' },
     ])
   })
 
@@ -115,7 +121,7 @@ describe('normalize input', () => {
         role: 'assistant',
       }],
     })).toEqual([{
-      content: [{ text: 'Done', type: 'text' }],
+      content: 'Done',
       reasoning: 'Think',
       role: 'assistant',
     }])

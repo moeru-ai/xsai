@@ -15,6 +15,13 @@ import type { ChatContentPart, ChatMessage } from '../types'
 
 import { XSAIError } from '@xsai/shared'
 
+const joinText = (content: readonly { text: string }[] | string): string => typeof content === 'string'
+  ? content
+  : content.map(part => part.text).join('')
+
+const collapseText = (content: ChatContentPart[] | string): ChatContentPart[] | string =>
+  Array.isArray(content) && content.every(part => part.type === 'text') ? joinText(content) : content
+
 const normalizeInputTextPart = (part: TextPart): ChatContentPart => ({
   text: part.text,
   type: 'text',
@@ -47,9 +54,10 @@ const normalizeToolResultPart = (part: ToolResultPart): ChatMessage => {
 
         return normalizeInputTextPart(content)
       })
+  const content = collapseText(output)
   return {
     // Some gateways reject empty tool content.
-    content: output === '' || (Array.isArray(output) && output.length === 0) ? '(no output)' : output,
+    content: content === '' ? '(no output)' : content,
     role: 'tool',
     tool_call_id: part.callId,
   }
@@ -107,7 +115,7 @@ const normalizeAssistantMessage = (message: AssistantMessage): ChatMessage | und
 
   return {
     // Some gateways reject `content: null` even when tool_calls is set.
-    content: content.length === 0 ? '' : content,
+    content: collapseText(content),
     reasoning_details: reasoningDetails.length === 0 ? undefined : reasoningDetails,
     [reasoningField]: reasoning.length === 0 ? undefined : reasoning.join(''),
     refusal: refusal.length === 0 ? undefined : refusal.join(''),
@@ -140,7 +148,7 @@ const normalizeUserMessage = (message: UserMessage, messages: ChatMessage[]): vo
     if (content.length === 0)
       return
 
-    messages.push({ content, role: 'user' })
+    messages.push({ content: collapseText(content), role: 'user' })
     content = []
   }
 
@@ -156,10 +164,6 @@ const normalizeUserMessage = (message: UserMessage, messages: ChatMessage[]): vo
 
   flush()
 }
-
-const joinText = (content: readonly { text: string }[] | string): string => typeof content === 'string'
-  ? content
-  : content.map(part => part.text).join('')
 
 /** @internal */
 export const normalizeInput = (options: LanguageModelOptions): ChatMessage[] => {
