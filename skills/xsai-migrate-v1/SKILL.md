@@ -1,6 +1,6 @@
 ---
 name: xsai-migrate-v1
-description: Migrate a codebase from xsAI v0 (@xsai/* 0.x, @xsai-ext/* 0.x) to xsAI v1. Use when upgrading dependencies, rewriting flat options to model-first calls, migrating streamText or responses, updating tools or audio, or replacing @xsai-ext/providers 0.x.
+description: Migrate a codebase from xsAI v0 (@xsai/*0.x, @xsai-ext/* 0.x) to xsAI v1. Use when upgrading dependencies, rewriting flat options to model-first calls, migrating streamText or responses, updating tools or audio, or replacing @xsai-ext/providers 0.x.
 ---
 
 # Migrate to xsAI v1

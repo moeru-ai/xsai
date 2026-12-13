@@ -147,6 +147,7 @@ After (v1):
 
 ```ts
 import { tool } from '@xsai/text'
+
 import * as z from 'zod'
 
 const weather = tool({
