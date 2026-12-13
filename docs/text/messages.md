@@ -52,7 +52,7 @@ The adapter decides which Parts the service accepts.
 
 ## Send audio
 
-Chat accepts audio in user messages as raw base64 data:
+Chat and Responses accept audio in user messages as a base64 `data:` URL:
 
 ```ts
 import type { Message } from '@xsai/text'
@@ -62,16 +62,16 @@ declare const audioBytes: Uint8Array
 const message: Message = {
   content: [
     { text: 'What does the speaker say?', type: 'text' },
-    { data: audioBytes.toBase64(), format: 'wav', type: 'audio' },
+    { data: `data:audio/wav;base64,${audioBytes.toBase64()}`, type: 'audio' },
   ],
   role: 'user',
 }
 ```
 
-`format` is `wav` or `mp3`.
-Use raw base64 without a `data:` URL prefix.
-Audio Parts do not accept URLs, `Blob` values, or live streams.
-Messages and Responses reject audio Parts with `invalid-input` before sending a request.
+Use a base64 `data:` URL.
+Audio Parts do not accept remote URLs, `Blob` values, or live streams.
+The endpoint defines which audio formats it accepts.
+Messages rejects audio Parts with `invalid-input` before sending a request.
 
 ## Parts by role
 

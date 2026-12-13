@@ -1,5 +1,6 @@
 import type {
   AssistantMessage,
+  AudioPart,
   FilePart,
   ImagePart,
   Message,
@@ -30,8 +31,28 @@ import type {
 
 import { XSAIError } from '@xsai/shared'
 
-type InputMessageContent = InputFileContentParam | InputImageContentParamAutoParam | InputTextContentParam
-type ReplayItem = ItemParam | Record<string, unknown>
+// The generated OpenResponses schema does not yet include OpenAI's `input_audio` part.
+interface InputAudioContentParam {
+  audio_url: string
+  type: 'input_audio'
+}
+
+type InputMessageContent = InputAudioContentParam | InputFileContentParam | InputImageContentParamAutoParam | InputTextContentParam
+
+type ReplayItem = ItemParam | Record<string, unknown> | ResponsesUserMessageItemParam
+
+interface ResponsesUserMessageItemParam extends Omit<UserMessageItemParam, 'content'> {
+  content: InputMessageContent[] | string
+}
+
+const normalizeAudioPart = (part: AudioPart): InputAudioContentParam => {
+  const data = part.data.toString()
+
+  if (data.startsWith('data:'))
+    return { audio_url: data, type: 'input_audio' }
+
+  throw new XSAIError('invalid-input', 'Audio part data must be a base64 data: URL')
+}
 
 const normalizeInputTextPart = (part: TextPart): InputTextContentParam => ({
   text: part.text,
@@ -163,8 +184,8 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): r
   return items
 }
 
-const normalizeUserMessage = (message: UserMessage): ItemParam[] => {
-  const createMessageItem = (content: InputMessageContent[] | string): UserMessageItemParam => ({
+const normalizeUserMessage = (message: UserMessage): ReplayItem[] => {
+  const createMessageItem = (content: InputMessageContent[] | string): ResponsesUserMessageItemParam => ({
     content,
     role: 'user',
     type: 'message',
@@ -173,7 +194,7 @@ const normalizeUserMessage = (message: UserMessage): ItemParam[] => {
   if (typeof message.content === 'string')
     return [createMessageItem(message.content)]
 
-  const items: ItemParam[] = []
+  const items: ReplayItem[] = []
   let content: InputMessageContent[] = []
 
   const flushContent = (): void => {
@@ -187,7 +208,8 @@ const normalizeUserMessage = (message: UserMessage): ItemParam[] => {
   for (const part of message.content) {
     switch (part.type) {
       case 'audio':
-        throw new XSAIError('invalid-input', 'Audio parts are not supported on the Responses API')
+        content.push(normalizeAudioPart(part))
+        break
       case 'file':
         content.push(normalizeFilePart(part))
         break

@@ -9,12 +9,12 @@ import { captureRequests } from '../../text/test/test-utils'
 import { messages } from '../src'
 
 describe('messages options', () => {
-  it.each(['mp3', 'wav'] as const)('rejects %s audio before fetch', async (format) => {
+  it.each(['audio/mpeg', 'audio/wav'] as const)('rejects %s audio before fetch', async (mediaType) => {
     const fetch = vi.fn()
     const model = messages({ baseURL: 'https://x/', fetch, model: 'm' })
 
     await expect(model({
-      input: [{ content: [{ data: 'AP+A', format, type: 'audio' }], role: 'user' }],
+      input: [{ content: [{ data: `data:${mediaType};base64,AP+A`, type: 'audio' }], role: 'user' }],
       maxOutputTokens: 10,
     })).rejects.toMatchObject({
       code: 'invalid-input',
