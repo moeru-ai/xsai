@@ -218,6 +218,28 @@ describe('normalize input', () => {
     })
   })
 
+  it('maps file filename to document title', () => {
+    expect(normalizeInput({
+      input: [{
+        content: [
+          { data: 'data:application/pdf;base64,JVBERi0xLjc=', filename: 'report.pdf', type: 'file' },
+          { data: 'https://example.com/doc.pdf', filename: 'doc.pdf', type: 'file' },
+          { data: 'plain text', filename: 'notes.txt', type: 'file' },
+        ],
+        role: 'user',
+      }],
+    })).toEqual({
+      messages: [{
+        content: [
+          { source: { data: 'JVBERi0xLjc=', media_type: 'application/pdf', type: 'base64' }, title: 'report.pdf', type: 'document' },
+          { source: { type: 'url', url: 'https://example.com/doc.pdf' }, title: 'doc.pdf', type: 'document' },
+          { source: { data: 'plain text', media_type: 'text/plain', type: 'text' }, title: 'notes.txt', type: 'document' },
+        ],
+        role: 'user',
+      }],
+    })
+  })
+
   it('rejects non-PDF document data with an invalid-input error', () => {
     const call = () => normalizeInput({
       input: [{ content: [{ data: 'data:image/png;base64,aGVsbG8=', type: 'file' }], role: 'user' }],

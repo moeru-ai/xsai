@@ -200,6 +200,22 @@ describe('normalize input', () => {
     }])
   })
 
+  it('passes file filename through to file blocks', () => {
+    expect(normalizeInput({
+      input: [{
+        content: [
+          { data: 'data:application/pdf;base64,JVBERi0xLjc=', filename: 'report.pdf', type: 'file' },
+        ],
+        role: 'user',
+      }],
+    })).toEqual([{
+      content: [
+        { file: { file_data: 'data:application/pdf;base64,JVBERi0xLjc=', filename: 'report.pdf' }, type: 'file' },
+      ],
+      role: 'user',
+    }])
+  })
+
   it('rejects non-URL image data with an invalid-input error', () => {
     const call = () => normalizeInput({
       input: [{ content: [{ data: 'not a url', type: 'image' }], role: 'user' }],

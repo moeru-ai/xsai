@@ -36,6 +36,7 @@ export type ContentDelta
 
 export interface DocumentBlock {
   source: DocumentSource
+  title?: string
   type: 'document'
 }
 

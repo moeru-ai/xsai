@@ -77,8 +77,8 @@ const normalizeFilePart = (part: FilePart): InputFileContentParam => {
   const protocol = URL.parse(data)?.protocol
 
   return protocol === 'http:' || protocol === 'https:'
-    ? { file_url: data, type: 'input_file' }
-    : { file_data: data, type: 'input_file' }
+    ? { file_url: data, filename: part.filename, type: 'input_file' }
+    : { file_data: data, filename: part.filename, type: 'input_file' }
 }
 
 const normalizeReasoningPart = (part: ReasoningPart): ReasoningItemParam => {

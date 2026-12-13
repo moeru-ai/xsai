@@ -62,26 +62,31 @@ const normalizeImagePart = (part: ImagePart): ImageBlock => {
 const normalizeFilePart = (part: FilePart): DocumentBlock => {
   const data = part.data.toString()
   const dataUrl = parseDataUrl(data)
+  const title = part.filename
 
   if (dataUrl != null) {
     if (dataUrl.mediaType === 'text/plain') {
-      return { source: {
-        data: new TextDecoder(dataUrl.charset ?? 'utf-8').decode(Uint8Array.fromBase64(dataUrl.data)),
-        media_type: 'text/plain',
-        type: 'text',
-      }, type: 'document' }
+      return {
+        source: {
+          data: new TextDecoder(dataUrl.charset ?? 'utf-8').decode(Uint8Array.fromBase64(dataUrl.data)),
+          media_type: 'text/plain',
+          type: 'text',
+        },
+        title,
+        type: 'document',
+      }
     }
 
     if (dataUrl.mediaType !== 'application/pdf')
       throw new XSAIError('invalid-input', `Anthropic documents only support PDF or plain text, got: ${dataUrl.mediaType}`)
 
-    return { source: { data: dataUrl.data, media_type: 'application/pdf', type: 'base64' }, type: 'document' }
+    return { source: { data: dataUrl.data, media_type: 'application/pdf', type: 'base64' }, title, type: 'document' }
   }
 
   if (/^https?:$/.test(URL.parse(data)?.protocol ?? ''))
-    return { source: { type: 'url', url: data }, type: 'document' }
+    return { source: { type: 'url', url: data }, title, type: 'document' }
 
-  return { source: { data, media_type: 'text/plain', type: 'text' }, type: 'document' }
+  return { source: { data, media_type: 'text/plain', type: 'text' }, title, type: 'document' }
 }
 
 const normalizeToolResultContent = (content: ToolResultPartContent): ImageBlock | TextBlock => {

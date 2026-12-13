@@ -41,7 +41,7 @@ const normalizeFilePart = (part: FilePart): ChatContentPart => {
   const data = part.data.toString()
 
   if (data.startsWith('data:'))
-    return { file: { file_data: data }, type: 'file' }
+    return { file: { file_data: data, filename: part.filename }, type: 'file' }
 
   throw new XSAIError('invalid-input', 'File part data must be a base64 data: URL')
 }

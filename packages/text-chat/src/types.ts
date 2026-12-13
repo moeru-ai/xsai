@@ -17,7 +17,7 @@ export interface ChatChunk {
 }
 
 export type ChatContentPart
-  = | { file: { file_data: string }, type: 'file' }
+  = | { file: { file_data: string, filename?: string }, type: 'file' }
     | { image_url: { detail?: 'auto' | 'high' | 'low', url: string }, type: 'image_url' }
     | { input_audio: { data: string, format: string }, type: 'input_audio' }
     | { text: string, type: 'text' }
