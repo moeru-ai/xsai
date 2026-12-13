@@ -11,6 +11,9 @@ describe('chat options', () => {
   it.each([
     ['audio/mpeg', 'mp3'],
     ['audio/wav', 'wav'],
+    ['audio/wave', 'wav'],
+    ['audio/vnd.wave', 'wav'],
+    ['audio/x-flac', 'flac'],
     ['audio/mp4', 'm4a'],
     ['audio/ogg', 'ogg'],
     ['audio/webm;codecs=opus', 'webm'],

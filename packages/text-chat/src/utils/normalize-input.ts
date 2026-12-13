@@ -128,6 +128,9 @@ const normalizeAssistantMessage = (message: AssistantMessage): ChatMessage | und
 const AUDIO_CHAT_FORMATS: Record<string, string> = {
   'mp4': 'm4a',
   'mpeg': 'mp3',
+  'vnd.wave': 'wav',
+  'wave': 'wav',
+  'x-flac': 'flac',
   'x-m4a': 'm4a',
   'x-wav': 'wav',
 }
