@@ -1,0 +1,40 @@
+---
+name: xsai-migrate-v1
+description: Migrate a codebase from xsAI v0 (@xsai/* 0.x, @xsai-ext/* 0.x) to xsAI v1. Use when upgrading dependencies, rewriting flat options to model-first calls, migrating streamText or responses, updating tools or audio, or replacing @xsai-ext/providers 0.x.
+---
+
+# Migrate to xsAI v1
+
+Read https://xsai.js.org/migration.md first.
+Read only the additional v1 reference pages that match the features this codebase uses.
+
+| Area | Page |
+| --- | --- |
+| Full v0 to v1 mapping | https://xsai.js.org/migration.md |
+| Package selection | https://xsai.js.org/packages.md |
+| Text API, events, tools, adapters | https://xsai.js.org/text/api.md, https://xsai.js.org/text/events.md, https://xsai.js.org/text/tools.md, https://xsai.js.org/text/adapters.md |
+| Audio (speech and transcription) | https://xsai.js.org/audio.md |
+| Providers and offline snapshots | https://xsai.js.org/providers.md |
+| HTTP options, custom fetch, errors | https://xsai.js.org/shared.md |
+| Custom model functions | https://xsai.js.org/advanced/custom-models.md |
+
+## Workflow
+
+Execute these steps in order. Do not skip a step until its completion criterion passes.
+
+1. Audit every xsAI dependency and import across the repository (`xsai`, `@xsai/*`, `@xsai-ext/*`, patches, and v0 ecosystem packages). List every affected workspace and boundary before editing code.
+2. Replace v0 packages with v1 packages in `package.json` or workspace catalogs, and remove obsolete v0 patches. Preserve the project's import style (`xsai` umbrella versus granular `@xsai/*` packages).
+3. Migrate provider and model creation first so upper layers program against v1 model types (`LanguageModel`, `SpeechModel`, `TranscriptionModel`, `EmbeddingModel`, `ModelCatalog`). Keep persisted user provider IDs and configuration schemas unchanged.
+4. Migrate text generation, streaming, messages, tools, structured output, and error handling.
+5. Migrate audio, embeddings, images, and model listing.
+6. Run typecheck, unit tests, and lint on every modified workspace. Every error from the migration must be resolved before finishing.
+
+## Migration rules
+
+- Preserve existing user-facing behavior and saved user configurations. If the app stores v0 wire messages or continuations on disk, version the new format and fall back to portable message projection when reading older records.
+- Rewrite every custom `fetch(input, init)` wrapper to `(request: Request) => Promise<Response>`. If a custom `fetch` existed only to adapt a non-OpenAI endpoint (such as custom TTS), replace it with a custom `SpeechModel` or `LanguageModel` function.
+- Update every `generateSpeech` caller: v1 returns `Promise<Blob>`, not `Promise<ArrayBuffer>`. Convert with `await blob.arrayBuffer()` when downstream audio code expects `ArrayBuffer`.
+- Update every `tool()` definition: rename `parameters` to `inputSchema`, update `execute` context from `abortSignal` to `signal`, and set `strict: true` explicitly where strict schemas are required (v1 defaults `strict` to `false`).
+- In browser or Electron renderer bundles that use `@xsai-ext/providers`, import from `@xsai-ext/providers/core` with explicit `protocols` and import individual `@xsai-ext/providers-data/<id>` modules instead of `/full`.
+- Update `APICallError` checks to `HttpError.isInstance(error)` (`status`, `headers.get(...)`) and network error checks to `XSAIError.isInstance(error) && error.code === 'network-error'`.
+- Wrap v0-only ecosystem packages behind a thin v1 model adapter instead of blocking the migration on external upgrades.
