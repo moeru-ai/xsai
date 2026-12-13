@@ -1,8 +1,7 @@
 import type { PartProviderMetadata } from './metadata'
 
 export interface AudioPart {
-  data: string
-  format: 'mp3' | 'wav'
+  data: string | URL
   type: 'audio'
 }
 

@@ -1,5 +1,6 @@
 import type {
   AssistantMessage,
+  AudioPart,
   FilePart,
   ImagePart,
   LanguageModelOptions,
@@ -124,10 +125,33 @@ const normalizeAssistantMessage = (message: AssistantMessage): ChatMessage | und
   }
 }
 
+const AUDIO_CHAT_FORMATS: Record<string, string> = {
+  'mp4': 'm4a',
+  'mpeg': 'mp3',
+  'x-m4a': 'm4a',
+  'x-wav': 'wav',
+}
+
+const normalizeAudioPart = (part: AudioPart): ChatContentPart => {
+  const raw = part.data.toString()
+  const match = /^data:audio\/([^;,]+)(?:;[^,]*)?;base64,(.+)$/i.exec(raw)
+  if (match == null)
+    throw new XSAIError('invalid-input', 'Audio part data must be a base64 audio data: URL')
+
+  const subtype = match[1].toLowerCase()
+  return {
+    input_audio: {
+      data: match[2],
+      format: AUDIO_CHAT_FORMATS[subtype] ?? subtype,
+    },
+    type: 'input_audio',
+  }
+}
+
 const normalizeUserPart = (part: Exclude<UserMessageContent, ToolResultPart>): ChatContentPart => {
   switch (part.type) {
     case 'audio':
-      return { input_audio: { data: part.data, format: part.format }, type: 'input_audio' }
+      return normalizeAudioPart(part)
     case 'file':
       return normalizeFilePart(part)
     case 'image':

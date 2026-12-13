@@ -8,7 +8,13 @@ import { captureRequests } from '../../text/test/test-utils'
 import { chat } from '../src'
 
 describe('chat options', () => {
-  it.each(['mp3', 'wav'] as const)('preserves %s audio and its position in mixed user content', async (format) => {
+  it.each([
+    ['audio/mpeg', 'mp3'],
+    ['audio/wav', 'wav'],
+    ['audio/mp4', 'm4a'],
+    ['audio/ogg', 'ogg'],
+    ['audio/webm;codecs=opus', 'webm'],
+  ] as const)('preserves %s audio and its position in mixed user content', async (mediaType, format) => {
     const { bodies, fetch } = captureRequests()
     const model = chat({ baseURL: 'https://x/v1/', fetch, model: 'm' })
     const data = Uint8Array.from([0, 255, 128, 1, 2]).toBase64()
@@ -16,7 +22,7 @@ describe('chat options', () => {
       input: [{
         content: [
           { text: 'Listen to this:', type: 'text' },
-          { data, format, type: 'audio' },
+          { data: `data:${mediaType};base64,${data}`, type: 'audio' },
           { text: 'What did you hear?', type: 'text' },
         ],
         role: 'user',
@@ -32,6 +38,18 @@ describe('chat options', () => {
       ],
       role: 'user',
     }])
+  })
+
+  it('rejects non-data-URL audio before fetch', async () => {
+    const { fetch } = captureRequests()
+    const model = chat({ baseURL: 'https://x/v1/', fetch, model: 'm' })
+
+    await expect(model({
+      input: [{ content: [{ data: 'https://example.com/a.mp3', type: 'audio' }], role: 'user' }],
+    })).rejects.toMatchObject({
+      code: 'invalid-input',
+      message: 'Audio part data must be a base64 audio data: URL',
+    })
   })
 
   it('sends extraBody with the adapter fields', async () => {

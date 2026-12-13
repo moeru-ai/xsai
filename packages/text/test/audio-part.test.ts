@@ -3,10 +3,10 @@ import type { AssistantMessageContent, AudioPart, ContentMap, DeveloperMessageCo
 
 import { expectTypeOf, it } from 'vitest'
 
-it('exports audio input with base64 data and supported formats', () => {
+it('exports audio input with data URL payload', () => {
   expectTypeOf<PublicAudioPart>().toEqualTypeOf<AudioPart>()
   expectTypeOf<ContentMap['audio']>().toEqualTypeOf<AudioPart>()
-  expectTypeOf<AudioPart>().toEqualTypeOf<{ data: string, format: 'mp3' | 'wav', type: 'audio' }>()
+  expectTypeOf<AudioPart>().toEqualTypeOf<{ data: string | URL, type: 'audio' }>()
   expectTypeOf<Extract<UserMessageContent, AudioPart>>().toEqualTypeOf<AudioPart>()
   expectTypeOf<Extract<AssistantMessageContent, AudioPart>>().toBeNever()
   expectTypeOf<Extract<DeveloperMessageContent | SystemMessageContent, AudioPart>>().toBeNever()
