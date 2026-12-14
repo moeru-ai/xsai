@@ -93,6 +93,9 @@ Support by an adapter does not mean that every compatible endpoint accepts every
 
 Responses sets `store` to `false` unless you change it.
 
+Chat Completions tool messages accept only text.
+For a tool result with images, Chat keeps the text in the tool message and sends the images in one user message after the tool messages of that turn.
+
 Messages requires `maxOutputTokens` and throws `invalid-input` without it.
 It sends `anthropic-version: 2023-06-01`.
 `betas` is an array of strings, joined into the `anthropic-beta` header.

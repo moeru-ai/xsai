@@ -104,6 +104,40 @@ describe('normalize input', () => {
     ])
   })
 
+  it('moves tool result images to a user message after the tool messages', () => {
+    expect(normalizeInput({
+      input: [{
+        content: [
+          {
+            callId: 'call_1',
+            output: [
+              { text: 'Took a screenshot.', type: 'text' },
+              { data: 'data:image/png;base64,aGVsbG8=', type: 'image' },
+            ],
+            type: 'tool-result',
+          },
+          { callId: 'call_2', output: [{ data: 'https://example.com/cat.png', detail: 'low', type: 'image' }], type: 'tool-result' },
+          { callId: 'call_3', output: 'done', type: 'tool-result' },
+          { text: 'Describe them.', type: 'text' },
+        ],
+        role: 'user',
+      }],
+    })).toEqual([
+      { content: 'Took a screenshot.', role: 'tool', tool_call_id: 'call_1' },
+      { content: '(see attached image)', role: 'tool', tool_call_id: 'call_2' },
+      { content: 'done', role: 'tool', tool_call_id: 'call_3' },
+      {
+        content: [
+          { text: 'Attached image(s) from tool result:', type: 'text' },
+          { image_url: { url: 'data:image/png;base64,aGVsbG8=' }, type: 'image_url' },
+          { image_url: { detail: 'low', url: 'https://example.com/cat.png' }, type: 'image_url' },
+          { text: 'Describe them.', type: 'text' },
+        ],
+        role: 'user',
+      },
+    ])
+  })
+
   it('replays reasoning under the captured field name', () => {
     expect(normalizeInput({
       input: [{
