@@ -15,6 +15,7 @@ export const wireRequest = async (
 ): Promise<ReadableStream<TextEvent>> =>
   sendRequest({
     ...options,
+    extraHeaders: modelOptions.headers,
     signal: modelOptions.signal,
   }, httpOptions)
     .then(res => res.body

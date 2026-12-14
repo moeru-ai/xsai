@@ -57,7 +57,7 @@ All three factories take the same options.
 | `baseURL` | Required. The API root as a string or `URL`, including its version prefix such as `/v1/`. The adapter appends its request path. |
 | `model` | Required. The model ID that the service expects. |
 | `apiKey` | Sent as a bearer token. Messages sends it as `x-api-key`. |
-| `headers` | Extra request headers. |
+| `headers` | Extra request headers. The `headers` option of a call replaces them by name. |
 | `fetch` | Replaces `fetch`. It receives a complete `Request` and returns a `Response`. |
 
 Keep API keys out of client bundles.

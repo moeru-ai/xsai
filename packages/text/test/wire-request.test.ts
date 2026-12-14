@@ -47,6 +47,27 @@ describe('wireRequest', () => {
     await vi.waitFor(() => expect(cancelBody).toHaveBeenCalledWith(reason))
   })
 
+  it('sends the headers of the call through a custom fetch', async () => {
+    let headers: Headers | undefined
+    await wireRequest(
+      requestOptions,
+      {
+        ...options,
+        fetch: async (request) => {
+          headers = request.headers
+          return new Response('')
+        },
+        headers: { 'X-Model': 'model', 'X-Shared': 'model' },
+      },
+      { headers: { 'x-call': 'call', 'x-shared': 'call' }, input: 'hi' },
+      new TransformStream<string, TextEvent>(),
+    )
+
+    expect(headers?.get('x-call')).toBe('call')
+    expect(headers?.get('x-model')).toBe('model')
+    expect(headers?.get('x-shared')).toBe('call')
+  })
+
   it('rejects with a typed network error when fetch rejects', async () => {
     const cause = new TypeError('fetch failed')
     const request = wireRequest(

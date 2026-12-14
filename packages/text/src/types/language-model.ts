@@ -8,6 +8,11 @@ import type { TextEvent } from './text-event'
 export type LanguageModel = (options: LanguageModelOptions) => Promisable<ReadableStream<TextEvent>>
 
 export interface LanguageModelOptions {
+  /**
+   * Request headers for this call. The HTTP adapters set them after their own headers, so they can replace
+   * the authentication header. A model that does not send an HTTP request ignores them.
+   */
+  headers?: Record<string, string | undefined>
   includeRawEvents?: boolean
   input: Message[] | string
   instructions?: string

@@ -58,10 +58,11 @@ It does not retry.
 | `method` | `GET` or `POST`. Defaults to `POST`. |
 | `body` | `FormData` or an object. Objects are sent as JSON. |
 | `headers` | Replaces all headers that the helper builds. |
+| `extraHeaders` | Set after all other headers. A name here replaces the same header in any letter case. |
 | `signal` | An `AbortSignal`. |
 
 Without `headers`, the helper merges `httpOptions.headers`, the authentication header, and the content type.
-For `FormData`, it removes `Content-Type` so the runtime can add the multipart boundary.
+For `FormData`, it removes `Content-Type`, also from `extraHeaders`, so the runtime can add the multipart boundary.
 
 | Condition | Result |
 | --- | --- |

@@ -35,6 +35,63 @@ describe('sendRequest authorization', () => {
   })
 })
 
+describe('sendRequest extra headers', () => {
+  const capture = () => {
+    let headers: Headers | undefined
+    return {
+      fetch: async (request: Request) => {
+        headers = request.headers
+        return new Response('ok')
+      },
+      headers: () => headers!,
+    }
+  }
+
+  it('sets extra headers after the computed headers in any letter case', async () => {
+    const request = capture()
+    await sendRequest({
+      body: {},
+      extraHeaders: { 'authorization': 'Basic call', 'x-call': 'call', 'x-shared': 'call', 'x-skipped': undefined },
+      path: 'chat/completions',
+    }, {
+      apiKey: 'secret',
+      baseURL: 'https://example.com/',
+      fetch: request.fetch,
+      headers: { 'X-Shared': 'options', 'X-Skipped': 'options' },
+    })
+
+    expect(Object.fromEntries(request.headers())).toEqual({
+      'authorization': 'Basic call',
+      'content-type': 'application/json',
+      'x-call': 'call',
+      'x-shared': 'call',
+      'x-skipped': 'options',
+    })
+  })
+
+  it('sets extra headers after headers that replace the computed headers', async () => {
+    const request = capture()
+    await sendRequest({
+      extraHeaders: { 'X-Api-Key': 'call' },
+      headers: { 'x-api-key': 'adapter' },
+      path: 'messages',
+    }, { baseURL: 'https://example.com/', fetch: request.fetch })
+
+    expect(request.headers().get('x-api-key')).toBe('call')
+  })
+
+  it('keeps the multipart content type of a FormData body', async () => {
+    const request = capture()
+    await sendRequest({
+      body: new FormData(),
+      extraHeaders: { 'Content-Type': 'application/json' },
+      path: 'audio/transcriptions',
+    }, { baseURL: 'https://example.com/', fetch: request.fetch })
+
+    expect(request.headers().get('content-type')).toMatch(/^multipart\/form-data; boundary=/)
+  })
+})
+
 describe('sendRequest path', () => {
   it.each([
     { baseURL: 'https://example.com/v1', expected: 'https://example.com/v1/chat/completions', path: undefined },

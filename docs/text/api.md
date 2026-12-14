@@ -36,6 +36,7 @@ Without a consumer, it does not start the model.
 | `includeRawEvents` | If `true`, the stream also emits `raw` events with the provider events. |
 | `providerOptions` | Adapter-specific options, by [namespace](/text/adapters#provider-options). |
 | `signal` | An `AbortSignal`. |
+| `headers` | Request headers for this call. The HTTP adapters set them after their own headers. A model that sends no HTTP request ignores them. |
 
 xsAI sets no default for sampling or token fields.
 The adapter or the provider supplies them.
