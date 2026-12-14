@@ -4,6 +4,8 @@ import { HttpError, XSAIError } from './error'
 
 export interface SendRequestOptions {
   body?: FormData | Record<string, unknown>
+  /** Set after the other headers. A name here replaces the same header in any letter case. */
+  extraHeaders?: Record<string, string | undefined>
   headers?: Record<string, string | undefined>
   method?: 'GET' | 'POST'
   path: string
@@ -48,11 +50,15 @@ export const sendRequest = async (options: SendRequestOptions, httpOptions: Omit
     })
   }
 
+  const requestHeaders = new Headers()
+  for (const [name, value] of [...Object.entries(headers), ...Object.entries(options.extraHeaders ?? {})]) {
+    if (value !== undefined && (!(options.body instanceof FormData) || name.toLowerCase() !== 'content-type'))
+      requestHeaders.set(name, value)
+  }
+
   const request = new Request(url, {
     body: options.body == null ? undefined : options.body instanceof FormData ? options.body : JSON.stringify({ ...options.body, ...httpOptions.extraBody }),
-    headers: Object.fromEntries(Object.entries(headers).filter(([name, value]) =>
-      value !== undefined && (!(options.body instanceof FormData) || name.toLowerCase() !== 'content-type'),
-    )) as Record<string, string>,
+    headers: requestHeaders,
     method: options.method ?? 'POST',
     signal: options.signal,
   })

@@ -659,6 +659,27 @@ describe('streamText', () => {
     ])
   })
 
+  it('sends the headers that prepareStep returns for each step', async () => {
+    const headers: (Record<string, string | undefined> | undefined)[] = []
+    const model: LanguageModel = (options) => {
+      headers.push(options.headers)
+      return eventStream({
+        message: { content: 'paused', role: 'assistant' },
+        reason: headers.length < 2 ? 'pause_turn' : 'stop',
+        status: 'completed',
+        type: 'step.end',
+      })
+    }
+
+    await readEvents(streamText(model, {
+      headers: { 'x-call': 'default' },
+      input: 'hi',
+      prepareStep: ({ stepNumber }) => stepNumber === 0 ? { headers: { 'x-call': 'prepared' } } : undefined,
+    }))
+
+    expect(headers).toEqual([{ 'x-call': 'prepared' }, { 'x-call': 'default' }])
+  })
+
   it('forwards failed terminal events and stops the loop', async () => {
     const error = new XSAIError('model-error', 'server exploded')
     const model: LanguageModel = async () => eventStream([
