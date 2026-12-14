@@ -134,6 +134,7 @@ throw new XSAIError('quota-exceeded', 'The daily quota is used up.', { cause: { 
 | `@xsai/embed` | `EmbeddingModelProviderOptions` | `providerOptions` of an embedding request. |
 | `@xsai/image` | `ImageModelProviderOptions`, `ImageModelResultProviderMetadata` | `providerOptions` of a request, and `providerMetadata` of a result. |
 | `@xsai/model` | `ModelCatalogProviderOptions`, `ModelCatalogEntryProviderMetadata` | `providerOptions` of a request, and `providerMetadata` of an entry. |
+| `@xsai/model` | `ModelsEntryMetadata` | `providerMetadata.models` of an entry from `models()`. |
 | `@xsai/shared` | `XSAIErrorCauseMap` | Error codes and their causes. |
 
 ## Rules

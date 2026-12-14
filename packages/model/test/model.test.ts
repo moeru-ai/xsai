@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import { listModels, models, retrieveModel } from '../src'
+
+declare module '@xsai/model' {
+  interface ModelsEntryMetadata {
+    context_length?: number
+  }
+}
 
 describe('models', () => {
   it('lists models from the OpenAI-compatible models endpoint', async () => {
@@ -70,14 +76,14 @@ describe('models', () => {
       baseURL: 'https://example.com/v1/',
       fetch: async () => Response.json({
         data: [
-          { created: 0, id: 'empty-values', object: 'model', owned_by: '', unknown: 'discard' },
+          { created: 0, id: 'empty-values', object: 'model', owned_by: '', unknown: 'kept' },
         ],
         object: 'list',
       }),
     })
 
     await expect(catalog.list()).resolves.toStrictEqual([
-      { id: 'empty-values', providerMetadata: { models: { created: 0, ownedBy: '' } } },
+      { id: 'empty-values', providerMetadata: { models: { created: 0, ownedBy: '', unknown: 'kept' } } },
     ])
   })
 
@@ -94,6 +100,34 @@ describe('models', () => {
     ])
   })
 
+  it('keeps gateway fields in models metadata', async () => {
+    const catalog = models({
+      baseURL: 'https://example.com/v1/',
+      fetch: async () => Response.json({ data: [{
+        context_length: 200_000,
+        created: 1_700_000_000,
+        id: 'anthropic/claude-sonnet-5.5',
+        name: 'Claude Sonnet 5.5',
+        pricing: { completion: '0.000015', prompt: '0.000003' },
+      }] }),
+    })
+
+    const [entry] = await listModels(catalog)
+
+    expect(entry).toStrictEqual({
+      id: 'anthropic/claude-sonnet-5.5',
+      providerMetadata: { models: {
+        context_length: 200_000,
+        created: 1_700_000_000,
+        name: 'Claude Sonnet 5.5',
+        ownedBy: undefined,
+        pricing: { completion: '0.000015', prompt: '0.000003' },
+      } },
+    })
+    expectTypeOf(entry.providerMetadata?.models?.context_length).toEqualTypeOf<number | undefined>()
+    expectTypeOf(entry.providerMetadata?.models?.pricing).toEqualTypeOf<unknown>()
+  })
+
   it('returns an empty model list without inventing entries', async () => {
     const catalog = models({
       baseURL: 'https://example.com/v1/',
@@ -103,7 +137,7 @@ describe('models', () => {
     await expect(listModels(catalog)).resolves.toStrictEqual([])
   })
 
-  it('retrieves different models with one factory and discards extra wire fields', async () => {
+  it('retrieves different models with one factory and keeps extra wire fields', async () => {
     const catalog = models({
       baseURL: 'https://example.com/v1/',
       fetch: async request => Response.json({
@@ -111,17 +145,17 @@ describe('models', () => {
         id: new URL(request.url).pathname.split('/').at(-1),
         object: 'model',
         owned_by: 'library',
-        unknown: 'discard',
+        unknown: 'kept',
       }),
     })
 
     await expect(retrieveModel(catalog, { id: 'first-model' })).resolves.toStrictEqual({
       id: 'first-model',
-      providerMetadata: { models: { created: 1_700_000_000, ownedBy: 'library' } },
+      providerMetadata: { models: { created: 1_700_000_000, ownedBy: 'library', unknown: 'kept' } },
     })
     await expect(retrieveModel(catalog, { id: 'second-model' })).resolves.toStrictEqual({
       id: 'second-model',
-      providerMetadata: { models: { created: 1_700_000_000, ownedBy: 'library' } },
+      providerMetadata: { models: { created: 1_700_000_000, ownedBy: 'library', unknown: 'kept' } },
     })
   })
 

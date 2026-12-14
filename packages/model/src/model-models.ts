@@ -1,27 +1,32 @@
 import type { HttpOptions } from '@xsai/shared'
 
-import type { ModelCatalog } from './model'
+import type { ModelCatalog, ModelCatalogEntry } from './model'
 
 import { sendRequest } from '@xsai/shared'
 
 declare module '@xsai/model' {
   interface ModelCatalogEntryProviderMetadata {
-    models?: {
-      created?: number
-      ownedBy?: string
-    }
+    models?: ModelsEntryMetadata
   }
 }
 
-interface OpenAIModel {
-  created: number
-  id: string
-  owned_by: string
+export interface ModelsEntryMetadata {
+  [key: string]: unknown
+  created?: number
+  ownedBy?: string
 }
 
-const modelEntry = (model: OpenAIModel) => ({
-  id: model.id,
-  providerMetadata: { models: { created: model.created, ownedBy: model.owned_by } },
+interface OpenAIModel {
+  [key: string]: unknown
+  created?: number
+  id: string
+  object?: string
+  owned_by?: string
+}
+
+const modelEntry = ({ created, id, object: _object, owned_by, ...rest }: OpenAIModel): ModelCatalogEntry => ({
+  id,
+  providerMetadata: { models: { ...rest, created, ownedBy: owned_by } },
 })
 
 export const models = (options: Omit<HttpOptions, 'extraBody' | 'model' | 'path'>): ModelCatalog => ({
