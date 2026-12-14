@@ -46,19 +46,26 @@ const normalizeFilePart = (part: FilePart): ChatContentPart => {
   throw new XSAIError('invalid-input', 'File part data must be a base64 data: URL')
 }
 
-const normalizeToolResultPart = (part: ToolResultPart): ChatMessage => {
-  const output = typeof part.output === 'string'
-    ? part.output
-    : part.output.map((content): ChatContentPart => {
-        if (content.type !== 'text')
-          throw new XSAIError('invalid-input', 'Image tool results are not supported on the Chat Completions API')
+// Chat Completions tool messages only take text, so images move to a user message after the tool messages.
+const normalizeToolResultPart = (part: ToolResultPart, images: ChatContentPart[]): ChatMessage => {
+  const imageCount = images.length
+  const text: string[] = []
+  if (typeof part.output === 'string') {
+    text.push(part.output)
+  }
+  else {
+    for (const content of part.output) {
+      if (content.type === 'image')
+        images.push(normalizeImagePart(content))
+      else
+        text.push(content.text)
+    }
+  }
 
-        return normalizeInputTextPart(content)
-      })
-  const content = collapseText(output)
+  const content = text.join('')
   return {
     // Some gateways reject empty tool content.
-    content: content === '' ? '(no output)' : content,
+    content: content !== '' ? content : images.length > imageCount ? '(see attached image)' : '(no output)',
     role: 'tool',
     tool_call_id: part.callId,
   }
@@ -171,7 +178,13 @@ const normalizeUserMessage = (message: UserMessage, messages: ChatMessage[]): vo
   }
 
   let content: ChatContentPart[] = []
+  let images: ChatContentPart[] = []
   const flush = (): void => {
+    if (images.length > 0) {
+      content.unshift({ text: 'Attached image(s) from tool result:', type: 'text' }, ...images)
+      images = []
+    }
+
     if (content.length === 0)
       return
 
@@ -181,8 +194,9 @@ const normalizeUserMessage = (message: UserMessage, messages: ChatMessage[]): vo
 
   for (const part of message.content) {
     if (part.type === 'tool-result') {
-      flush()
-      messages.push(normalizeToolResultPart(part))
+      if (content.length > 0)
+        flush()
+      messages.push(normalizeToolResultPart(part, images))
       continue
     }
 
