@@ -37,4 +37,6 @@ Execute these steps in order. Do not skip a step until its completion criterion 
 - Update every `tool()` definition: rename `parameters` to `inputSchema`, update `execute` context from `abortSignal` to `signal`, and set `strict: true` explicitly where strict schemas are required (v1 defaults `strict` to `false`).
 - In browser or Electron renderer bundles that use `@xsai-ext/providers`, import from `@xsai-ext/providers/core` with explicit `protocols` and import individual `@xsai-ext/providers-data/<id>` modules instead of `/full`.
 - Update `APICallError` checks to `HttpError.isInstance(error)` (`status`, `headers.get(...)`) and network error checks to `XSAIError.isInstance(error) && error.code === 'network-error'`.
+- Keep images in tool results for `chat()`. It sends them in a user message after the tool messages, so remove any code that drops or moves tool result images for Chat Completions.
+- Read model list fields from `providerMetadata.models`: `created`, `ownedBy`, and gateway fields such as `context_length` under their original names. To type gateway fields, augment `ModelsEntryMetadata` from `@xsai/model`.
 - Wrap v0-only ecosystem packages behind a thin v1 model adapter instead of blocking the migration on external upgrades.

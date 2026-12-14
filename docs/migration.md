@@ -165,6 +165,9 @@ const weather = tool({
 If your schema library does not implement Standard JSON Schema, convert it with `xsschema` first.
 `execute()` returns `string | ToolResultPartContent[]` unless you provide `outputSchema`.
 In `ToolResultPartContent`, image Parts use `{ type: 'image', data }`, not `image_url`.
+With `chat()`, keep images in tool results.
+Chat Completions tool messages accept only text, so `chat()` keeps the text in the tool message and sends the images in one user message after the tool messages.
+Do not remove the images or move them yourself.
 
 For structured output, replace `generateObject` and `streamObject` with `outputFormat` on `generateText` or `streamText`.
 See [Generate structured output](/text/structured-output).
@@ -180,7 +183,7 @@ Every non-text capability uses the same model-first pattern.
 | `streamTranscription` | Flat options | Pass `transcriptions()` first. Events are `transcription.start`, `transcription.text.delta`, `transcription.text.segment`, and `transcription.end`. |
 | `embed`, `embedMany` | Flat options | Pass `embeddings({ baseURL, apiKey, model })` first. |
 | `generateImage` | Flat options | Pass `images({ baseURL, apiKey, model })` first. |
-| `listModels` | Flat options returning `Model[]` | Pass `models({ baseURL, apiKey })` first. Returns `ModelCatalogEntry[]` with `id` and `providerMetadata`. |
+| `listModels` | Flat options returning `Model[]` | Pass `models({ baseURL, apiKey })` first. Returns `ModelCatalogEntry[]` with `id` and `providerMetadata`. `created` and `owned_by` become `providerMetadata.models.created` and `providerMetadata.models.ownedBy`. Other fields, such as `context_length` from a gateway, stay in `providerMetadata.models` with their original names. |
 
 Speech format, speed, and instructions move to `providerOptions.speech`.
 Transcription prompt, temperature, response format, and granularities move to `providerOptions.transcriptions`.
