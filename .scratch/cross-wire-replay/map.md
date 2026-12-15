@@ -1,6 +1,6 @@
 # Cross-wire replay before xsAI 1.0
 
-Status: open
+Status: resolved
 
 ## Destination
 
@@ -21,7 +21,8 @@ Recommended order: 01 → 02 → 03. Issues 04 and 05 are independent.
 - Opaque data lives in `providerMetadata.<wire>` on the owning part. No duplicated `ProviderPart`. `ProviderPart.source` is removed.
 - Cross-source or source-less messages send only portable data. Opaque data is skipped, not converted to text.
 - Reasoning `text` and `summary` are portable. Chat sends them from any source in `reasoning_content`. Messages and Responses skip them because they have no unsigned reasoning field.
+- Responses keeps every output item id, `phase` and `status` in Part metadata and replays them unchanged to the same source, as the OpenAI guides require. Shared fields carry no provider ids. (issue 03)
 
 ## Not yet specified
 
-- Does Responses need item ids under `store: false`? (issue 03)
+None.

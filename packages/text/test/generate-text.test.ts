@@ -38,7 +38,7 @@ describe('generateText', () => {
       if (stepNumber++ === 0) {
         return eventStream([{
           message: {
-            content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' }],
+            content: [{ arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' }],
             role: 'assistant',
           },
           reason: 'tool-calls',
@@ -95,7 +95,7 @@ describe('generateText', () => {
           message: {
             content: [
               { text: 'Checking the weather.', type: 'text' },
-              { arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' },
+              { arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' },
             ],
             role: 'assistant',
           },
@@ -135,7 +135,7 @@ describe('generateText', () => {
   })
 
   it('returns tool calls without executing tools when stopped after one step', async () => {
-    const toolCall = { arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' as const }
+    const toolCall = { arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' as const }
     const model: LanguageModel = () => eventStream([
       { message: { content: [toolCall], role: 'assistant' }, reason: 'tool-calls', status: 'completed', type: 'step.end' },
     ])
@@ -173,7 +173,7 @@ describe('generateText', () => {
     const model: LanguageModel = () => eventStream(stepNumber++ === 0
       ? [{
           message: {
-            content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' }],
+            content: [{ arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' }],
             role: 'assistant',
           },
           reason: 'tool-calls',

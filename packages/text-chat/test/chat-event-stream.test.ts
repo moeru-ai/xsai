@@ -144,7 +144,6 @@ describe('chat event stream', () => {
         content: {
           arguments: '{"city":"Taipei"}',
           callId: 'call_1',
-          id: 'call_1',
           name: 'get_weather',
           type: 'tool-call',
         },
@@ -156,7 +155,6 @@ describe('chat event stream', () => {
           content: [{
             arguments: '{"city":"Taipei"}',
             callId: 'call_1',
-            id: 'call_1',
             name: 'get_weather',
             type: 'tool-call',
           }],
@@ -325,7 +323,6 @@ describe('chat event stream', () => {
         content: {
           arguments: 'ab',
           callId: 'call_1',
-          id: 'call_1',
           name: 'get_weather',
           type: 'tool-call',
         },
@@ -337,7 +334,6 @@ describe('chat event stream', () => {
           content: [{
             arguments: 'ab',
             callId: 'call_1',
-            id: 'call_1',
             name: 'get_weather',
             type: 'tool-call',
           }],
@@ -371,13 +367,13 @@ describe('chat event stream', () => {
       { contentType: 'tool-call', index: 0, type: 'content.start' },
       { callId: 'call_0', delta: 'a', index: 0, name: 't', type: 'tool-call.delta' },
       {
-        content: { arguments: 'a', callId: 'call_0', id: 'call_0', name: 't', type: 'tool-call' },
+        content: { arguments: 'a', callId: 'call_0', name: 't', type: 'tool-call' },
         index: 0,
         type: 'content.end',
       },
       {
         message: {
-          content: [{ arguments: 'a', callId: 'call_0', id: 'call_0', name: 't', type: 'tool-call' }],
+          content: [{ arguments: 'a', callId: 'call_0', name: 't', type: 'tool-call' }],
           role: 'assistant',
           source: wireSource,
         },

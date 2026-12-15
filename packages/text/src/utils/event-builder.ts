@@ -25,7 +25,6 @@ export interface EventBuilder {
 }
 
 export interface FinishMeta {
-  messageId?: string
   model?: string
   usage?: Usage
 }
@@ -38,7 +37,6 @@ export interface PartDeltaExtra {
 export interface PartEndExtra {
   /** Authoritative part content, e.g. a Responses `output_item.done` item. */
   content?: AssistantMessageContent
-  /** Attached to reasoning or text parts. */
   providerMetadata?: PartProviderMetadata
 }
 
@@ -49,8 +47,6 @@ export interface PartStartInit {
   callId?: string
   /** Used when the wire never sends a call id, e.g. `call_${index}`. */
   fallbackId?: string
-  /** Wire-level part identity, distinct from the tool call id when both exist. */
-  id?: string
   name?: string
 }
 
@@ -58,7 +54,6 @@ interface PartState {
   callId?: string
   closed: boolean
   fallbackId?: string
-  id?: string
   index: number
   name?: string
   resolvedCallId?: string
@@ -82,7 +77,7 @@ const emptyContent = (type: AssistantMessageContent['type']): AssistantMessageCo
     case 'reasoning': return { content: [], type }
     case 'refusal': return { refusal: '', type }
     case 'text': return { text: '', type }
-    case 'tool-call': return { arguments: '', callId: '', id: '', name: '', type }
+    case 'tool-call': return { arguments: '', callId: '', name: '', type }
   }
 }
 
@@ -102,7 +97,6 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
   const parts: AssistantMessageContent[] = []
   const states = new Map<PartKey, PartState>()
   let terminalEmitted = false
-  let messageId: string | undefined
   let terminal: TerminalState | undefined
   let model: string | undefined
   let usage: undefined | Usage
@@ -162,7 +156,6 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
       ...part,
       arguments: part.arguments + text,
       callId: id,
-      id,
       name: state.name ?? part.name,
     }
     const event = {
@@ -210,7 +203,6 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
       ? {
           ...accumulated,
           callId,
-          id: state.id ?? callId,
           name: state.name ?? '',
         }
       : accumulated.type === 'reasoning'
@@ -222,7 +214,7 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
           }
         : accumulated
     const authoritative = extra?.content ?? built
-    const content = extra?.providerMetadata != null && (authoritative.type === 'reasoning' || authoritative.type === 'text')
+    const content = extra?.providerMetadata != null && authoritative.type !== 'provider'
       ? { ...authoritative, providerMetadata: extra.providerMetadata }
       : authoritative
     parts[state.index] = content
@@ -239,11 +231,7 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
       role: 'assistant' as const,
     }
     const common = {
-      message: {
-        ...message,
-        ...(message.id == null && messageId != null ? { id: messageId } : {}),
-        source,
-      },
+      message: { ...message, source },
       model,
       type: 'step.end' as const,
       usage,
@@ -298,8 +286,6 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
       emitTerminal()
     },
     meta: (meta) => {
-      if (meta.messageId != null)
-        messageId = meta.messageId
       if (meta.model != null)
         model = meta.model
       if (meta.usage != null)
@@ -314,7 +300,6 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
         callId: init?.callId,
         closed: false,
         fallbackId: init?.fallbackId,
-        id: init?.id,
         index,
         name: init?.name,
       }

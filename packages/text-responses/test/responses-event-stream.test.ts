@@ -79,16 +79,16 @@ describe('responses event stream', () => {
     const citation = { end_index: 5, start_index: 0, title: 'Source', type: 'url_citation', url: 'https://example.com' }
     const events = await readEvents([
       message({ annotation: citation, annotation_index: 0, content_index: 0, item_id: 'msg_1', output_index: 0, type: 'response.output_text.annotation.added' }),
-      message({ response: { output: [{ content: [{ annotations: [citation], text: 'Found', type: 'output_text' }], id: 'msg_1', role: 'assistant', source: wireSource, status: 'completed', type: 'message' }], status: 'completed' }, type: 'response.completed' }),
+      message({ response: { output: [{ content: [{ annotations: [citation], text: 'Found', type: 'output_text' }], id: 'msg_1', role: 'assistant', status: 'completed', type: 'message' }], status: 'completed' }, type: 'response.completed' }),
       { data: '[DONE]' },
     ])
 
     expect(events.filter(event => event.type === 'content.end')).toEqual([{
-      content: { providerMetadata: { responses: { citations: [citation] } }, text: 'Found', type: 'text' },
+      content: { providerMetadata: { responses: { citations: [citation], itemId: 'msg_1', status: 'completed' } }, text: 'Found', type: 'text' },
       index: 0,
       type: 'content.end',
     }])
-    expect(events.at(-1)).toMatchObject({ message: { content: [{ providerMetadata: { responses: { citations: [citation] } } }] } })
+    expect(events.at(-1)).toMatchObject({ message: { content: [{ providerMetadata: { responses: { citations: [citation], itemId: 'msg_1', status: 'completed' } } }] } })
   })
 
   it('preserves all citation annotations on text parts', async () => {
@@ -116,7 +116,6 @@ describe('responses event stream', () => {
       content: [{ annotations, text: 'Found it here', type: 'output_text' }],
       id: 'message_1',
       role: 'assistant',
-      source: wireSource,
       status: 'completed',
       type: 'message',
     }
@@ -136,7 +135,7 @@ describe('responses event stream', () => {
 
     expect(events).toContainEqual({
       content: {
-        providerMetadata: { responses: { citations: annotations } },
+        providerMetadata: { responses: { citations: annotations, itemId: 'message_1', status: 'completed' } },
         text: 'Found it here',
         type: 'text',
       },
@@ -146,7 +145,7 @@ describe('responses event stream', () => {
     expect(events.at(-1)).toMatchObject({
       message: {
         content: [{
-          providerMetadata: { responses: { citations: annotations } },
+          providerMetadata: { responses: { citations: annotations, itemId: 'message_1', status: 'completed' } },
           text: 'Found it here',
           type: 'text',
         }],
@@ -166,7 +165,6 @@ describe('responses event stream', () => {
       content: [{ annotations: [], text: 'Found it', type: 'output_text' }],
       id: 'message_1',
       role: 'assistant',
-      source: wireSource,
       status: 'completed',
       type: 'message',
     }
@@ -238,7 +236,6 @@ describe('responses event stream', () => {
           content: [],
           id: 'message_1',
           role: 'assistant',
-          source: wireSource,
           status: 'in_progress',
           type: 'message',
         },
@@ -257,7 +254,6 @@ describe('responses event stream', () => {
           content: [{ annotations: [], text: 'Hello', type: 'output_text' }],
           id: 'message_1',
           role: 'assistant',
-          source: wireSource,
           status: 'completed',
           type: 'message',
         },
@@ -282,7 +278,6 @@ describe('responses event stream', () => {
               content: [{ annotations: [], text: 'Hello', type: 'output_text' }],
               id: 'message_1',
               role: 'assistant',
-              source: wireSource,
               status: 'completed',
               type: 'message',
             },
@@ -311,8 +306,8 @@ describe('responses event stream', () => {
         content: {
           arguments: '{"location":"Taipei"}',
           callId: 'call_1',
-          id: 'fc_1',
           name: 'weather',
+          providerMetadata: { responses: { itemId: 'fc_1', status: 'completed' } },
           type: 'tool-call',
         },
         index: 0,
@@ -320,20 +315,19 @@ describe('responses event stream', () => {
       },
       { contentType: 'text', index: 1, type: 'content.start' },
       { delta: 'Hello', index: 1, type: 'text.delta' },
-      { content: { text: 'Hello', type: 'text' }, index: 1, type: 'content.end' },
+      { content: { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, text: 'Hello', type: 'text' }, index: 1, type: 'content.end' },
       {
         message: {
           content: [
             {
               arguments: '{"location":"Taipei"}',
               callId: 'call_1',
-              id: 'fc_1',
               name: 'weather',
+              providerMetadata: { responses: { itemId: 'fc_1', status: 'completed' } },
               type: 'tool-call',
             },
-            { text: 'Hello', type: 'text' },
+            { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, text: 'Hello', type: 'text' },
           ],
-          id: 'message_1',
           role: 'assistant',
           source: wireSource,
         },
@@ -356,7 +350,6 @@ describe('responses event stream', () => {
           content: [],
           id: 'message_1',
           role: 'assistant',
-          source: wireSource,
           status: 'in_progress',
           type: 'message',
         },
@@ -375,7 +368,6 @@ describe('responses event stream', () => {
           content: [{ refusal: 'I cannot help', type: 'refusal' }],
           id: 'message_1',
           role: 'assistant',
-          source: wireSource,
           status: 'completed',
           type: 'message',
         },
@@ -389,7 +381,6 @@ describe('responses event stream', () => {
             content: [{ refusal: 'I cannot help', type: 'refusal' }],
             id: 'message_1',
             role: 'assistant',
-            source: wireSource,
             status: 'completed',
             type: 'message',
           }],
@@ -402,11 +393,10 @@ describe('responses event stream', () => {
       { type: 'step.start' },
       { contentType: 'refusal', index: 0, type: 'content.start' },
       { delta: 'I cannot', index: 0, type: 'refusal.delta' },
-      { content: { refusal: 'I cannot help', type: 'refusal' }, index: 0, type: 'content.end' },
+      { content: { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, refusal: 'I cannot help', type: 'refusal' }, index: 0, type: 'content.end' },
       {
         message: {
-          content: [{ refusal: 'I cannot help', type: 'refusal' }],
-          id: 'message_1',
+          content: [{ providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, refusal: 'I cannot help', type: 'refusal' }],
           role: 'assistant',
           source: wireSource,
         },
@@ -424,7 +414,6 @@ describe('responses event stream', () => {
           content: [],
           id: 'message_1',
           role: 'assistant',
-          source: wireSource,
           status: 'in_progress',
           type: 'message',
         },
@@ -481,7 +470,6 @@ describe('responses event stream', () => {
           ],
           id: 'message_1',
           role: 'assistant',
-          source: wireSource,
           status: 'completed',
           type: 'message',
         },
@@ -498,7 +486,6 @@ describe('responses event stream', () => {
             ],
             id: 'message_1',
             role: 'assistant',
-            source: wireSource,
             status: 'completed',
             type: 'message',
           }],
@@ -511,17 +498,17 @@ describe('responses event stream', () => {
       { type: 'step.start' },
       { contentType: 'text', index: 0, type: 'content.start' },
       { delta: 'partial', index: 0, type: 'text.delta' },
-      { content: { text: 'partial', type: 'text' }, index: 0, type: 'content.end' },
+      // Parts end with their message item, which is the only event that has `status` and `phase`.
       { contentType: 'refusal', index: 1, type: 'content.start' },
       { delta: 'I cannot', index: 1, type: 'refusal.delta' },
-      { content: { refusal: 'I cannot continue', type: 'refusal' }, index: 1, type: 'content.end' },
+      { content: { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, text: 'partial', type: 'text' }, index: 0, type: 'content.end' },
+      { content: { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, refusal: 'I cannot continue', type: 'refusal' }, index: 1, type: 'content.end' },
       {
         message: {
           content: [
-            { text: 'partial', type: 'text' },
-            { refusal: 'I cannot continue', type: 'refusal' },
+            { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, text: 'partial', type: 'text' },
+            { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, refusal: 'I cannot continue', type: 'refusal' },
           ],
-          id: 'message_1',
           role: 'assistant',
           source: wireSource,
         },
@@ -772,7 +759,6 @@ describe('responses event stream', () => {
             content: [{ refusal: 'I cannot help', type: 'refusal' }],
             id: 'message_1',
             role: 'assistant',
-            source: wireSource,
             status: 'completed',
             type: 'message',
           }],
@@ -785,11 +771,10 @@ describe('responses event stream', () => {
     ])).resolves.toEqual([
       { type: 'step.start' },
       { contentType: 'refusal', index: 0, type: 'content.start' },
-      { content: { refusal: 'I cannot help', type: 'refusal' }, index: 0, type: 'content.end' },
+      { content: { providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, refusal: 'I cannot help', type: 'refusal' }, index: 0, type: 'content.end' },
       {
         message: {
-          content: [{ refusal: 'I cannot help', type: 'refusal' }],
-          id: 'message_1',
+          content: [{ providerMetadata: { responses: { itemId: 'message_1', status: 'completed' } }, refusal: 'I cannot help', type: 'refusal' }],
           role: 'assistant',
           source: wireSource,
         },

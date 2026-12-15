@@ -87,7 +87,6 @@ describe('tool', () => {
     const result = await executeTool({
       arguments: '{"location":"Taipei"}',
       callId: 'call-1',
-      id: 'tool-1',
       name: 'get_weather',
       type: 'tool-call',
     }, { tools: [weather] })
@@ -115,7 +114,6 @@ describe('tool', () => {
     const result = await executeTool({
       arguments: '{}',
       callId: 'call-1',
-      id: 'tool-1',
       name: 'get_weather',
       type: 'tool-call',
     }, { tools: [weather] })
@@ -144,7 +142,6 @@ describe('tool', () => {
     const result = await executeTool({
       arguments: '{}',
       callId: 'call-1',
-      id: 'tool-1',
       name: 'get_weather',
       type: 'tool-call',
     }, { tools: [weather] })
@@ -239,7 +236,6 @@ describe('tool call hooks', () => {
   const call = {
     arguments: '{"city":"Taipei"}',
     callId: 'call-1',
-    id: 'tool-1',
     name: 'get_weather',
     type: 'tool-call' as const,
   }

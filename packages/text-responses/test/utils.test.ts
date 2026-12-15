@@ -37,7 +37,6 @@ describe('normalizeInput', () => {
           {
             arguments: '{"location":"Taipei"}',
             callId: 'call_1',
-            id: 'fc_1',
             name: 'weather',
             type: 'tool-call',
           },
@@ -70,7 +69,6 @@ describe('normalizeInput', () => {
       {
         arguments: '{"location":"Taipei"}',
         call_id: 'call_1',
-        id: 'fc_1',
         name: 'weather',
         type: 'function_call',
       },
@@ -88,7 +86,6 @@ describe('normalizeInput', () => {
         { refusal: 'I cannot help', type: 'refusal' },
         { text: 'partial', type: 'text' },
       ],
-      id: 'msg_1',
       role: 'assistant',
     }])).toEqual([
       {
@@ -96,7 +93,6 @@ describe('normalizeInput', () => {
           { refusal: 'I cannot help', type: 'refusal' },
           { text: 'partial', type: 'output_text' },
         ],
-        id: 'msg_1',
         role: 'assistant',
         type: 'message',
       },
@@ -187,7 +183,7 @@ describe('normalizeInput', () => {
   it('preserves assistant output order', () => {
     expect(normalizeInput([{
       content: [
-        { text: 'answer', type: 'text' },
+        { providerMetadata: { responses: { itemId: 'message_1', phase: 'commentary', status: 'completed' } }, text: 'answer', type: 'text' },
         {
           content: [
             { text: 'summary', type: 'summary' },
@@ -199,19 +195,20 @@ describe('normalizeInput', () => {
         {
           arguments: '{}',
           callId: 'call_1',
-          id: 'fc_1',
           name: 'lookup',
+          providerMetadata: { responses: { itemId: 'fc_1', status: 'completed' } },
           type: 'tool-call',
         },
       ],
-      id: 'message_1',
       role: 'assistant',
       source: 'https://example.com/v1/responses',
     }])).toEqual([
       {
         content: [{ text: 'answer', type: 'output_text' }],
         id: 'message_1',
+        phase: 'commentary',
         role: 'assistant',
+        status: 'completed',
         type: 'message',
       },
       {
@@ -225,6 +222,7 @@ describe('normalizeInput', () => {
         call_id: 'call_1',
         id: 'fc_1',
         name: 'lookup',
+        status: 'completed',
         type: 'function_call',
       },
     ])
@@ -246,23 +244,23 @@ describe('normalizeInput', () => {
     ])
   })
 
-  it('preserves function-call item ids', () => {
-    expect(normalizeInput([{
-      content: [{
-        arguments: '{}',
-        callId: 'call_1',
-        id: 'local-call-id',
-        name: 'lookup',
-        type: 'tool-call',
-      }],
-      role: 'assistant',
-    }])).toEqual([{
-      arguments: '{}',
-      call_id: 'call_1',
-      id: 'local-call-id',
-      name: 'lookup',
-      type: 'function_call',
-    }])
+  it('replays item ids, phase and status only to the same source', () => {
+    const content = [
+      { providerMetadata: { responses: { itemId: 'msg_1', phase: 'commentary' as const, status: 'completed' } }, text: 'a', type: 'text' as const },
+      { providerMetadata: { responses: { itemId: 'msg_1', phase: 'commentary' as const, status: 'completed' } }, text: 'b', type: 'text' as const },
+      { providerMetadata: { responses: { itemId: 'msg_2', phase: 'final_answer' as const, status: 'completed' } }, text: 'c', type: 'text' as const },
+      { arguments: '{}', callId: 'call_1', name: 'lookup', providerMetadata: { responses: { itemId: 'fc_1', status: 'completed' } }, type: 'tool-call' as const },
+    ]
+
+    expect(normalizeInput([{ content, role: 'assistant', source: 'https://example.com/v1/responses' }])).toEqual([
+      { content: [{ text: 'a', type: 'output_text' }, { text: 'b', type: 'output_text' }], id: 'msg_1', phase: 'commentary', role: 'assistant', status: 'completed', type: 'message' },
+      { content: [{ text: 'c', type: 'output_text' }], id: 'msg_2', phase: 'final_answer', role: 'assistant', status: 'completed', type: 'message' },
+      { arguments: '{}', call_id: 'call_1', id: 'fc_1', name: 'lookup', status: 'completed', type: 'function_call' },
+    ])
+    expect(normalizeInput([{ content, role: 'assistant', source: 'https://example.com/v1/messages' }])).toEqual([
+      { content: [{ text: 'a', type: 'output_text' }, { text: 'b', type: 'output_text' }, { text: 'c', type: 'output_text' }], role: 'assistant', type: 'message' },
+      { arguments: '{}', call_id: 'call_1', name: 'lookup', type: 'function_call' },
+    ])
   })
 })
 

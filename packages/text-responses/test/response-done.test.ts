@@ -52,7 +52,7 @@ describe('chatGPT response.done', () => {
     const terminal = events.filter((event): event is StepEndEvent => event.type === 'step.end')
     expect(terminal).toHaveLength(1)
     expect(terminal[0]).toMatchObject({
-      message: { content: [{ text: 'Hello', type: 'text' }], id: 'msg_1', role: 'assistant' },
+      message: { content: [{ providerMetadata: { responses: { itemId: 'msg_1', status: 'completed' } }, text: 'Hello', type: 'text' }], role: 'assistant' },
       status: status ?? 'completed',
       usage: { cacheReadInputTokens: 0, inputTokens: 5, outputTokens: 3, totalTokens: 8 },
     })

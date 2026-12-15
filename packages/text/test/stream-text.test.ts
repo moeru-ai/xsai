@@ -167,7 +167,7 @@ describe('streamText', () => {
     const execute = vi.fn(() => 'sunny')
     let calls = 0
     const model: LanguageModel = () => eventStream(++calls === 1
-      ? { message: { content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' }], role: 'assistant' }, status: 'completed', type: 'step.end' }
+      ? { message: { content: [{ arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' }], role: 'assistant' }, status: 'completed', type: 'step.end' }
       : { message: { content: 'sunny', role: 'assistant' }, status: 'completed', type: 'step.end' })
     const reader = streamText(model, { input: 'weather', tools: [tool({ execute, inputSchema: { type: 'object' }, name: 'weather' })] }).getReader()
 
@@ -323,7 +323,7 @@ describe('streamText', () => {
         { type: 'step.start' },
         stepNumber++ === 0
           ? {
-              message: { content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' }], role: 'assistant' },
+              message: { content: [{ arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' }], role: 'assistant' },
               reason: 'tool-calls',
               status: 'completed',
               type: 'step.end',
@@ -473,7 +473,7 @@ describe('streamText', () => {
     const postToolCall = vi.fn()
     const model: LanguageModel = vi.fn<LanguageModel>()
       .mockReturnValueOnce(eventStream({
-        message: { content: [{ arguments: '{"city":', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' }], role: 'assistant' },
+        message: { content: [{ arguments: '{"city":', callId: 'call_1', name: 'weather', type: 'tool-call' }], role: 'assistant' },
         reason: 'length',
         status: 'incomplete',
         type: 'step.end',
@@ -504,7 +504,7 @@ describe('streamText', () => {
         ? {
             message: { content: [
               { type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { url: 'https://example.com' }, name: 'web_fetch', type: 'server_tool_use' } },
-              { arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' },
+              { arguments: '{}', callId: 'call_1', name: 'weather', type: 'tool-call' },
             ], role: 'assistant' },
             reason: 'tool-calls',
             status: 'completed',
@@ -535,7 +535,7 @@ describe('streamText', () => {
       { content: 'weather', role: 'user' },
       { content: [
         { type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { url: 'https://example.com' }, name: 'web_fetch', type: 'server_tool_use' } },
-        { arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' },
+        { arguments: '{}', callId: 'call_1', name: 'weather', type: 'tool-call' },
       ], role: 'assistant' },
       { content: [{ callId: 'call_1', output: 'sunny', type: 'tool-result' }], role: 'user' },
     ])
@@ -697,7 +697,7 @@ describe('streamText', () => {
     const execute = vi.fn(() => 'unexpected')
     const model: LanguageModel = async () => eventStream({
       message: {
-        content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' }],
+        content: [{ arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' }],
         role: 'assistant',
       },
       status: 'cancelled',
@@ -794,7 +794,7 @@ describe('streamText', () => {
   it('provides the main stopWhen helpers', () => {
     const context = createStopContext({
       step: createStepResult({
-        toolCalls: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'get_weather', type: 'tool-call' }],
+        toolCalls: [{ arguments: '{}', callId: 'call-1', name: 'get_weather', type: 'tool-call' }],
       }),
       steps: [createStepResult(), createStepResult()],
     })
@@ -824,7 +824,7 @@ describe('streamText', () => {
             { type: 'step.start' },
             {
               message: {
-                content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'get_weather', type: 'tool-call' }],
+                content: [{ arguments: '{}', callId: 'call-1', name: 'get_weather', type: 'tool-call' }],
                 role: 'assistant',
               },
               reason: 'tool-calls',
@@ -872,7 +872,7 @@ describe('streamText', () => {
       return eventStream(callCount === 1
         ? {
             message: {
-              content: [{ arguments: '{"city":"Taipei"}', callId: 'call-1', id: 'tool-1', name: 'get_weather', type: 'tool-call' }],
+              content: [{ arguments: '{"city":"Taipei"}', callId: 'call-1', name: 'get_weather', type: 'tool-call' }],
               role: 'assistant',
             },
             reason: 'tool-calls',
@@ -917,7 +917,7 @@ describe('streamText', () => {
       return eventStream(callCount === 1
         ? {
             message: {
-              content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'get_weather', type: 'tool-call' }],
+              content: [{ arguments: '{}', callId: 'call-1', name: 'get_weather', type: 'tool-call' }],
               role: 'assistant',
             },
             reason: 'tool-calls',
@@ -973,7 +973,7 @@ describe('streamText', () => {
       return eventStream(callCount === 1
         ? {
             message: {
-              content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'get_weather', type: 'tool-call' }],
+              content: [{ arguments: '{}', callId: 'call-1', name: 'get_weather', type: 'tool-call' }],
               role: 'assistant',
             },
             reason: 'tool-calls',

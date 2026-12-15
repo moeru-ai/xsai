@@ -5,6 +5,7 @@ import type {
   ImagePart,
   Message,
   ReasoningPart,
+  RefusalPart,
   TextPart,
   ToolCallPart,
   ToolResultPart,
@@ -13,7 +14,6 @@ import type {
 } from '@xsai/text'
 
 import type {
-  AssistantMessageItemParam,
   DeveloperMessageItemParam,
   FunctionCallItemParam,
   FunctionCallOutputItemParam,
@@ -27,6 +27,7 @@ import type {
   SystemMessageItemParam,
   UserMessageItemParam,
 } from '../generated'
+import type { ResponsesPartMetadata } from '../types/provider-metadata'
 
 import { XSAIError } from '@xsai/shared'
 
@@ -100,13 +101,17 @@ const normalizeReasoningPart = (part: ReasoningPart): ReasoningItemParam | undef
   }
 }
 
-const normalizeToolCallPart = (part: ToolCallPart): FunctionCallItemParam => ({
-  arguments: part.arguments,
-  call_id: part.callId,
-  id: part.id,
-  name: part.name,
-  type: 'function_call',
-})
+const normalizeToolCallPart = (part: ToolCallPart, replay: boolean): FunctionCallItemParam => {
+  const metadata = replay ? part.providerMetadata?.responses : undefined
+  return {
+    arguments: part.arguments,
+    call_id: part.callId,
+    id: metadata?.itemId,
+    name: part.name,
+    status: metadata?.status as FunctionCallItemParam['status'],
+    type: 'function_call',
+  }
+}
 
 const normalizeToolResultContent = (content: ToolResultPartContent): InputImageContentParamAutoParam | InputTextContentParam => {
   switch (content.type) {
@@ -123,29 +128,41 @@ const normalizeToolResultPart = (part: ToolResultPart): FunctionCallOutputItemPa
   type: 'function_call_output',
 })
 
-const normalizeAssistantMessage = (message: AssistantMessage, source: string): readonly ReplayItem[] => {
-  const createMessageItem = (content: (OutputTextContentParam | RefusalContentParam)[], includeId = true): AssistantMessageItemParam => ({
-    content,
-    id: includeId ? message.id : undefined,
-    role: 'assistant',
-    type: 'message',
-  })
+type MessageItemContent = OutputTextContentParam | RefusalContentParam
 
+const normalizeAssistantMessage = (message: AssistantMessage, source: string): readonly ReplayItem[] => {
   if (typeof message.content === 'string')
-    return [createMessageItem([{ text: message.content, type: 'output_text' }])]
+    return [{ content: [{ text: message.content, type: 'output_text' }], role: 'assistant', type: 'message' }]
 
   const replay = message.source === source
   const items: ReplayItem[] = []
-  let content: (OutputTextContentParam | RefusalContentParam)[] = []
-  let includeId = true
+  let content: MessageItemContent[] = []
+  let metadata: ResponsesPartMetadata | undefined
 
   const flushContent = (): void => {
     if (content.length === 0)
       return
 
-    items.push(createMessageItem(content, includeId))
+    items.push({
+      content,
+      id: metadata?.itemId,
+      phase: metadata?.phase,
+      role: 'assistant',
+      status: metadata?.status,
+      type: 'message',
+    })
     content = []
-    includeId = false
+    metadata = undefined
+  }
+
+  // Parts of one message item share its `itemId`. A new id starts a new item.
+  const pushContent = (part: RefusalPart | TextPart, item: MessageItemContent): void => {
+    const next = replay ? part.providerMetadata?.responses : undefined
+    if (content.length > 0 && next?.itemId !== metadata?.itemId)
+      flushContent()
+    if (content.length === 0)
+      metadata = next
+    content.push(item)
   }
 
   for (const part of message.content) {
@@ -165,14 +182,14 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): r
         break
       }
       case 'refusal':
-        content.push({ refusal: part.refusal, type: 'refusal' })
+        pushContent(part, { refusal: part.refusal, type: 'refusal' })
         break
       case 'text':
-        content.push(normalizeOutputTextPart(part))
+        pushContent(part, normalizeOutputTextPart(part))
         break
       case 'tool-call':
         flushContent()
-        items.push(normalizeToolCallPart(part))
+        items.push(normalizeToolCallPart(part, replay))
         break
     }
   }
