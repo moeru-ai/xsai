@@ -69,9 +69,9 @@ Fields that have no shared meaning go into `providerOptions`, under the namespac
 
 | Namespace | Fields |
 | --- | --- |
-| `responses` | `frequencyPenalty`, `presencePenalty`, `parallelToolCalls`, `include`, `store`, and provider tools. |
-| `chat` | `frequencyPenalty`, `presencePenalty`, `parallelToolCalls`, `seed`, `stopSequences`, `topK`. |
-| `messages` | `betas`, `cacheControl`, `mcpServers`, `stopSequences`, `thinking`, and provider tools. |
+| `responses` | `frequencyPenalty`, `presencePenalty`, `include`, `store`, and provider tools. |
+| `chat` | `frequencyPenalty`, `presencePenalty`, `seed`, `topK`. |
+| `messages` | `betas`, `cacheControl`, `mcpServers`, `thinking`, and provider tools. |
 
 ```ts
 import type { LanguageModel } from '@xsai/text'
@@ -86,17 +86,19 @@ await generateText(model, {
 })
 ```
 
-Shared fields such as `maxOutputTokens`, `reasoningEffort`, and `serviceTier` stay outside `providerOptions`.
+Shared fields such as `maxOutputTokens`, `reasoningEffort`, `serviceTier`, `parallelToolCalls`, and `stopSequences` stay outside `providerOptions`.
 Support by an adapter does not mean that every compatible endpoint accepts every field.
 
 ## Adapter differences
 
 Responses sets `store` to `false` unless you change it.
+Responses has no stop sequences, so it throws `invalid-input` before the request when `stopSequences` is not empty.
 
 Chat Completions tool messages accept only text.
 For a tool result with images, Chat keeps the text in the tool message and sends the images in one user message after the tool messages of that turn.
 
 Messages requires `maxOutputTokens` and throws `invalid-input` without it.
+Messages sends `parallelToolCalls: false` as `disable_parallel_tool_use: true` on `tool_choice`. Without `toolChoice`, it uses `auto`. It sends nothing for `toolChoice: 'none'` or when the request has no tools.
 It sends `anthropic-version: 2023-06-01`.
 `betas` is an array of strings, joined into the `anthropic-beta` header.
 Each entry in `mcpServers` needs `name`, `type: 'url'`, and `url`, with an optional `authorization_token`.

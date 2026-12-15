@@ -1,7 +1,6 @@
 export interface ResponsesProviderOptions {
   frequencyPenalty?: number
   include?: readonly string[]
-  parallelToolCalls?: boolean
   presencePenalty?: number
   /** @default `false` */
   store?: boolean

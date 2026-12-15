@@ -23,9 +23,17 @@ export const mergeTools = (
 }
 
 /** @internal */
-export const normalizeToolChoice = (toolChoice: ToolChoice | undefined): MessagesToolChoice | undefined =>
-  toolChoice == null
+export const normalizeToolChoice = (
+  toolChoice: ToolChoice | undefined,
+  parallelToolCalls: boolean | undefined,
+  hasTools: boolean,
+): MessagesToolChoice | undefined => {
+  const choice: MessagesToolChoice | undefined = toolChoice == null
     ? undefined
     : typeof toolChoice === 'string'
       ? { type: toolChoice === 'required' ? 'any' : toolChoice }
       : { name: toolChoice.name, type: 'tool' }
+  if (parallelToolCalls !== false || choice?.type === 'none' || (choice == null && !hasTools))
+    return choice
+  return { ...(choice ?? { type: 'auto' }), disable_parallel_tool_use: true }
+}

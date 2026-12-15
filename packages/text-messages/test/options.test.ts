@@ -47,12 +47,39 @@ describe('messages options', () => {
     const stream = await model({
       input: 'hi',
       maxOutputTokens: 10,
-      providerOptions: { messages: { stopSequences: ['END'] } },
+      stopSequences: ['END'],
     })
     await stream.cancel()
 
     expect(bodies[0].stop_sequences).toEqual(['END'])
     expect(bodies[0]).not.toHaveProperty('providerOptions')
+
+    await (await model({ input: 'hi', maxOutputTokens: 10, stopSequences: [] })).cancel()
+    expect(bodies[1]).not.toHaveProperty('stop_sequences')
+  })
+
+  it('maps parallelToolCalls false to disable_parallel_tool_use on tool_choice', async () => {
+    const { bodies, fetch } = captureRequests('{"type":"message_stop"}')
+    const model = messages({ baseURL: 'https://x/', fetch, model: 'm' })
+    const tools = [tool({ inputSchema: { type: 'object' }, name: 'weather' })]
+    const send = async (options: Partial<Parameters<typeof model>[0]>) =>
+      (await model({ input: 'hi', maxOutputTokens: 10, ...options })).cancel()
+
+    await send({ parallelToolCalls: false, tools })
+    await send({ parallelToolCalls: false, toolChoice: 'required', tools })
+    await send({ parallelToolCalls: false, toolChoice: { name: 'weather' }, tools })
+    await send({ parallelToolCalls: false, toolChoice: 'none', tools })
+    await send({ parallelToolCalls: false })
+    await send({ parallelToolCalls: true, tools })
+
+    expect(bodies.map(body => body.tool_choice)).toEqual([
+      { disable_parallel_tool_use: true, type: 'auto' },
+      { disable_parallel_tool_use: true, type: 'any' },
+      { disable_parallel_tool_use: true, name: 'weather', type: 'tool' },
+      { type: 'none' },
+      undefined,
+      undefined,
+    ])
   })
 
   it('sends serviceTier unchanged and omits it when unset', async () => {

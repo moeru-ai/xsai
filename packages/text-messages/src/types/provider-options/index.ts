@@ -15,7 +15,6 @@ export interface MessagesProviderOptions {
   /** Automatic caching at the last cacheable part in the request. */
   cacheControl?: MessagesCacheControl
   mcpServers?: readonly MessagesMcpServer[]
-  stopSequences?: readonly string[]
   /** Thinking mode and display. Effort stays in `reasoningEffort`. */
   thinking?: MessagesThinkingConfig
   tools?: readonly MessagesProviderTool[]

@@ -34,6 +34,7 @@ export const messages = (options: HttpOptions): LanguageModel => async (modelOpt
   const maxTokens = modelOptions.maxOutputTokens
   const outputFormat = normalizeFormat(modelOptions.outputFormat)
   const providerOptions = modelOptions.providerOptions?.messages
+  const tools = mergeTools(providerOptions?.tools, modelOptions.tools)
 
   if (typeof maxTokens !== 'number')
     throw new XSAIError('invalid-input', 'maxOutputTokens is required for the Messages API')
@@ -49,13 +50,13 @@ export const messages = (options: HttpOptions): LanguageModel => async (modelOpt
         ? undefined
         : { effort: modelOptions.reasoningEffort, format: outputFormat },
       service_tier: modelOptions.serviceTier,
-      stop_sequences: providerOptions?.stopSequences,
+      stop_sequences: modelOptions.stopSequences?.length === 0 ? undefined : modelOptions.stopSequences,
       stream: true,
       system,
       temperature: modelOptions.temperature,
       thinking: providerOptions?.thinking,
-      tool_choice: normalizeToolChoice(modelOptions.toolChoice),
-      tools: mergeTools(providerOptions?.tools, modelOptions.tools),
+      tool_choice: normalizeToolChoice(modelOptions.toolChoice, modelOptions.parallelToolCalls, tools != null),
+      tools,
       top_p: modelOptions.topP,
     },
     headers: {
