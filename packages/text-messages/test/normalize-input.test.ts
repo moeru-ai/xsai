@@ -141,9 +141,7 @@ describe('normalize input', () => {
   })
 
   it('drops empty refusal parts', () => {
-    expect(normalizeInput({
-      input: [{ content: [{ refusal: '', type: 'refusal' }, { text: 'ok', type: 'text' }], role: 'assistant' }],
-    })).toEqual({
+    expect(normalizeInput([{ content: [{ refusal: '', type: 'refusal' }, { text: 'ok', type: 'text' }], role: 'assistant' }])).toEqual({
       messages: [{ content: [{ text: 'ok', type: 'text' }], role: 'assistant' }],
     })
   })
