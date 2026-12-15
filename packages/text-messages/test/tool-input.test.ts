@@ -26,7 +26,7 @@ describe('messages tool input', () => {
     for await (const event of await model({ input: 'Weather in Taipei?', maxOutputTokens: 100 }))
       events.push(event)
 
-    const toolCall = { arguments: argumentsText, callId: 'toolu_1', id: 'toolu_1', name: 'weather', type: 'tool-call' }
+    const toolCall = { arguments: argumentsText, callId: 'toolu_1', name: 'weather', type: 'tool-call' }
     expect(events.filter(event => event.type === 'tool-call.delta')).toEqual(expectedDeltas.map(delta => ({ callId: 'toolu_1', delta, index: 0, name: 'weather', type: 'tool-call.delta' })))
     expect(events.find(event => event.type === 'content.end')?.content).toEqual(toolCall)
     expect(events.find(event => event.type === 'step.end')?.message.content).toEqual([toolCall])

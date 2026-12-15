@@ -3,7 +3,6 @@ import type { MessageProviderMetadata } from './metadata'
 
 export interface AssistantMessage {
   content: readonly AssistantMessageContent[] | string
-  id?: string
   providerMetadata?: MessageProviderMetadata
   role: 'assistant'
   source?: string

@@ -66,7 +66,6 @@ describe('collect', () => {
     const toolCall = {
       arguments: '{"city":"Taipei"}',
       callId: 'call-1',
-      id: 'tool-1',
       name: 'get_weather',
       type: 'tool-call' as const,
     }
@@ -126,7 +125,7 @@ describe('collect', () => {
       calls++
       return eventStream(calls === 1
         ? [{
-            message: { content: [{ arguments: '{}', callId: 'call-1', id: 'tool-1', name: 'weather', type: 'tool-call' }], role: 'assistant' },
+            message: { content: [{ arguments: '{}', callId: 'call-1', name: 'weather', type: 'tool-call' }], role: 'assistant' },
             status: 'completed',
             type: 'step.end',
             usage: { inputTokens: 2, outputTokens: 3, totalTokens: 5 },

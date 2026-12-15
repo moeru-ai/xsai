@@ -51,6 +51,7 @@ export interface ReasoningPartContent {
 }
 
 export interface RefusalPart {
+  providerMetadata?: PartProviderMetadata
   refusal: string
   type: 'refusal'
 }
@@ -64,8 +65,8 @@ export interface TextPart {
 export interface ToolCallPart {
   arguments: string
   callId: string
-  id: string
   name: string
+  providerMetadata?: PartProviderMetadata
   type: 'tool-call'
 }
 

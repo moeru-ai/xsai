@@ -2,6 +2,7 @@ import type { AssistantMessageContent, FinishReason, ReasoningPart, ReasoningPar
 import type { EventBuilder, PartKey, PartStartInit } from '@xsai/text/internal'
 
 import type * as Responses from '../generated'
+import type { ResponsesPartMetadata } from '../types/provider-metadata'
 
 import { XSAIError } from '@xsai/shared'
 import { WireEventStream } from '@xsai/text/internal'
@@ -64,22 +65,29 @@ const normalizeUsage = (usage: Responses.Usage): Usage => ({
 const normalizeToolCall = (item: Responses.FunctionCall): ToolCallPart => ({
   arguments: item.arguments,
   callId: item.call_id,
-  id: item.id,
   name: item.name,
+  providerMetadata: { responses: { itemId: item.id, status: item.status } },
   type: 'tool-call',
 })
 
-type MessageContent = Extract<Responses.ItemField, { type: 'message' }>['content'][number]
+type MessageContent = MessageItem['content'][number]
+type MessageItem = Extract<Responses.ItemField, { type: 'message' }>
 
 const contentPartKey = (outputIndex: number, contentIndex: number): PartKey => `${outputIndex}:${contentIndex}`
 
-const normalizeContentPart = (part: MessageContent): AssistantMessageContent | undefined => {
+const messageMetadata = (item: MessageItem): ResponsesPartMetadata => ({
+  itemId: item.id,
+  ...(item.phase == null ? {} : { phase: item.phase }),
+  status: item.status,
+})
+
+const normalizeContentPart = (part: MessageContent, metadata: ResponsesPartMetadata = {}): AssistantMessageContent | undefined => {
   if (part.type === 'refusal')
-    return { refusal: part.refusal, type: 'refusal' }
+    return { providerMetadata: { responses: metadata }, refusal: part.refusal, type: 'refusal' }
   if (part.type === 'output_text') {
     const citations = part.annotations
     return {
-      ...(citations?.length ? { providerMetadata: { responses: { citations } } } : {}),
+      providerMetadata: { responses: citations?.length ? { ...metadata, citations } : metadata },
       text: part.text,
       type: 'text',
     }
@@ -106,7 +114,6 @@ const normalizeReasoningPart = (item: Extract<Responses.ItemField, { type: 'reas
 }
 
 interface NormalizedOutputItem {
-  messageId?: string
   parts: NormalizedPart[]
 }
 
@@ -159,15 +166,15 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
       if (item.type === 'function_call_output')
         return { parts: [] }
       if (item.type === 'function_call')
-        return { parts: [{ content: normalizeToolCall(item), init: { callId: item.call_id, id: item.id, name: item.name } }] }
+        return { parts: [{ content: normalizeToolCall(item), init: { callId: item.call_id, name: item.name } }] }
       if (item.type === 'message') {
         const parts = item.content.flatMap((part, contentIndex): NormalizedPart[] => {
-          const content = normalizeContentPart(part)
+          const content = normalizeContentPart(part, messageMetadata(item))
           return content == null ? [] : [{ content, key: contentPartKey(index, contentIndex) }]
         })
         if (parts.some(part => part.content.type === 'refusal'))
           hasRefusal = true
-        return { messageId: item.id, parts }
+        return { parts }
       }
       if (item.type === 'reasoning')
         return { parts: [{ content: normalizeReasoningPart(item) }] }
@@ -180,14 +187,11 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
         if (part.content.type !== 'provider')
           builder.start(part.key ?? index, part.content.type, part.init)
       }
-      if (normalized.messageId != null)
-        builder.meta({ messageId: normalized.messageId })
     }
 
     const onItemDone = (builder: EventBuilder, item: Responses.ItemField, index: number): NormalizedOutputItem => {
       // The done item is authoritative, including parts without deltas.
       const normalized = normalizeOutputItem(item, index)
-      builder.meta({ messageId: normalized.messageId })
       for (const part of normalized.parts) {
         const key = part.key ?? index
         builder.start(key, part.content.type, part.init)
@@ -204,7 +208,6 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
       const output = response.output?.map((item, index) => onItemDone(builder, item, index))
       const message = output && {
         content: output.flatMap(item => item.parts.map(part => part.content)),
-        id: output.findLast(item => item.messageId != null)?.messageId,
         role: 'assistant' as const,
       }
       if (status === 'failed') {
@@ -239,19 +242,12 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
           // The terminal response is authoritative and may arrive without item events.
           finishResponse(builder, event.response, event.type === 'response.done' ? 'completed' : undefined)
           break
-        case 'response.content_part.added': {
+        // The message item ends the part, because only the item has its `phase` and `status`.
+        case 'response.content_part.added':
+        case 'response.content_part.done': {
           const content = normalizeContentPart(event.part)
           if (content != null)
             builder.start(contentPartKey(event.output_index, event.content_index), content.type)
-          break
-        }
-        case 'response.content_part.done': {
-          const content = normalizeContentPart(event.part)
-          if (content != null) {
-            const key = contentPartKey(event.output_index, event.content_index)
-            builder.start(key, content.type)
-            builder.end(key, { content })
-          }
           break
         }
         case 'response.created':

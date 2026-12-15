@@ -96,7 +96,6 @@ describe('messages event stream', () => {
         content: {
           arguments: '{"city":"Taipei"}',
           callId: 'toolu_1',
-          id: 'toolu_1',
           name: 'weather',
           type: 'tool-call',
         },
@@ -110,12 +109,10 @@ describe('messages event stream', () => {
             {
               arguments: '{"city":"Taipei"}',
               callId: 'toolu_1',
-              id: 'toolu_1',
               name: 'weather',
               type: 'tool-call',
             },
           ],
-          id: 'msg_1',
           role: 'assistant',
           source: wireSource,
         },
@@ -198,7 +195,6 @@ describe('messages event stream', () => {
             providerMetadata: { messages: { signature: 'sig_1' } },
             type: 'reasoning',
           }],
-          id: 'msg_1',
           role: 'assistant',
           source: wireSource,
         },
@@ -232,7 +228,7 @@ describe('messages event stream', () => {
     ])).resolves.toEqual([
       { type: 'step.start' },
       {
-        message: { content: [], id: 'msg_1', role: 'assistant', source: wireSource },
+        message: { content: [], role: 'assistant', source: wireSource },
         reason: 'refusal',
         status: 'completed',
         type: 'step.end',

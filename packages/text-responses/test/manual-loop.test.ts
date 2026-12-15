@@ -42,7 +42,7 @@ describe('manual tool loop', () => {
     expect(urls).toEqual(['https://example.com/v1/responses'])
     expect(step?.message.content).toEqual([
       { type: 'provider', value: fileSearch },
-      { providerMetadata: { responses: { citations: [citation] } }, text: 'Deep research cites research.pdf.', type: 'text' },
+      { providerMetadata: { responses: { citations: [citation], itemId: 'msg_1', status: 'completed' } }, text: 'Deep research cites research.pdf.', type: 'text' },
     ])
     expect(requests[0].include).toEqual(['file_search_call.results'])
 
@@ -57,7 +57,7 @@ describe('manual tool loop', () => {
     expect(requests[1].input).toEqual([
       { content: [{ text: 'a', type: 'output_text' }, { text: 'b', type: 'output_text' }], role: 'assistant', type: 'message' },
       fileSearch,
-      { content: answer.content, id: answer.id, role: 'assistant', type: 'message' },
+      { content: answer.content, id: answer.id, role: 'assistant', status: 'completed', type: 'message' },
       { content: 'more', role: 'user', type: 'message' },
     ])
   })
@@ -94,7 +94,7 @@ describe('manual tool loop', () => {
     expect(urls).toEqual(['https://example.com/v1/responses'])
     const content = [
       { type: 'provider', value: search },
-      { providerMetadata: { responses: { citations: [citation] } }, text: 'Found', type: 'text' },
+      { providerMetadata: { responses: { citations: [citation], itemId: 'msg_1', status: 'completed' } }, text: 'Found', type: 'text' },
     ]
     expect(events.filter(event => event.type === 'content.start')).toEqual([
       { contentType: 'provider', index: 0, type: 'content.start' },
@@ -111,7 +111,7 @@ describe('manual tool loop', () => {
     await collect(await model({ input: [step.message, { content: 'more', role: 'user' }] }))
     expect(requests[1].input).toEqual([
       search,
-      { content: [{ annotations: [citation], text: 'Found', type: 'output_text' }], id: 'msg_1', role: 'assistant', type: 'message' },
+      { content: [{ annotations: [citation], text: 'Found', type: 'output_text' }], id: 'msg_1', role: 'assistant', status: 'completed', type: 'message' },
       { content: 'more', role: 'user', type: 'message' },
     ])
     expect(search.action.sources).toEqual([{ type: 'url', url: 'https://example.com' }])
@@ -210,8 +210,8 @@ describe('manual tool loop', () => {
     expect(stepEnd?.message.content).toEqual([{
       arguments: '{"location":"Taipei"}',
       callId: 'call_1',
-      id: 'fc_1',
       name: 'weather',
+      providerMetadata: { responses: { itemId: 'fc_1', status: 'completed' } },
       type: 'tool-call',
     }])
 
@@ -223,7 +223,7 @@ describe('manual tool loop', () => {
 
     for await (const event of await model({ input })) {
       if (event.type === 'step.end')
-        expect(event.message.content).toEqual([{ text: '24°C', type: 'text' }])
+        expect(event.message.content).toMatchObject([{ text: '24°C', type: 'text' }])
     }
 
     expect(requests[1].input).toEqual([
@@ -233,6 +233,7 @@ describe('manual tool loop', () => {
         call_id: 'call_1',
         id: 'fc_1',
         name: 'weather',
+        status: 'completed',
         type: 'function_call',
       },
       {

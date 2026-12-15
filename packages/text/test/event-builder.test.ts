@@ -48,53 +48,16 @@ describe('eventBuilder', () => {
     ])
   })
 
-  it('does not carry response-level identity on the step.end event', () => {
+  it('carries no message id on the step.end event', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
-    builder.meta({ messageId: 'msg_1' })
     builder.done('completed', 'stop')
     builder.flush()
 
     expect(events).toEqual([
       {
-        message: { content: [], id: 'msg_1', role: 'assistant', source: wireSource },
-        reason: 'stop',
-        status: 'completed',
-        type: 'step.end',
-      },
-    ])
-  })
-
-  it('backfills a streamed message id onto an override message without one', () => {
-    const events: TextEvent[] = []
-    const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
-
-    builder.meta({ messageId: 'msg_1' })
-    builder.done('completed', 'stop', { content: [{ text: 'Hi', type: 'text' }], role: 'assistant', source: wireSource })
-    builder.flush()
-
-    expect(events).toEqual([
-      {
-        message: { content: [{ text: 'Hi', type: 'text' }], id: 'msg_1', role: 'assistant', source: wireSource },
-        reason: 'stop',
-        status: 'completed',
-        type: 'step.end',
-      },
-    ])
-  })
-
-  it('prefers the override message id over a streamed one', () => {
-    const events: TextEvent[] = []
-    const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
-
-    builder.meta({ messageId: 'msg_streamed' })
-    builder.done('completed', 'stop', { content: [], id: 'msg_terminal', role: 'assistant', source: wireSource })
-    builder.flush()
-
-    expect(events).toEqual([
-      {
-        message: { content: [], id: 'msg_terminal', role: 'assistant', source: wireSource },
+        message: { content: [], role: 'assistant', source: wireSource },
         reason: 'stop',
         status: 'completed',
         type: 'step.end',
@@ -106,14 +69,14 @@ describe('eventBuilder', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
-    builder.start('tool', 'tool-call', { callId: 'call_1', id: 'call_1', name: 'weather' })
+    builder.start('tool', 'tool-call', { callId: 'call_1', name: 'weather' })
     builder.delta('tool', '{}')
     builder.done('completed', 'provider_finished')
     builder.flush()
 
     expect(events.at(-1)).toEqual({
       message: {
-        content: [{ arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' }],
+        content: [{ arguments: '{}', callId: 'call_1', name: 'weather', type: 'tool-call' }],
         role: 'assistant',
         source: wireSource,
       },
@@ -123,13 +86,12 @@ describe('eventBuilder', () => {
     })
   })
 
-  it('keeps provider item ids separate from tool-call delta ids', () => {
+  it('uses the fallback id as the call id when the wire sends none', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
     builder.start('tool', 'tool-call', {
       fallbackId: 'call_0',
-      id: 'item_0',
       name: 'weather',
     })
     builder.delta('tool', '{}')
@@ -146,7 +108,6 @@ describe('eventBuilder', () => {
       content: {
         arguments: '{}',
         callId: 'call_0',
-        id: 'item_0',
         name: 'weather',
         type: 'tool-call',
       },
@@ -179,7 +140,7 @@ describe('eventBuilder', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
-    builder.start('tool', 'tool-call', { fallbackId: 'call_0', id: 'item_0', name: 'weather' })
+    builder.start('tool', 'tool-call', { fallbackId: 'call_0', name: 'weather' })
     builder.delta('tool', '{')
     builder.delta('tool', '}', { callId: 'actual_123' })
     builder.end('tool')
@@ -202,7 +163,6 @@ describe('eventBuilder', () => {
       content: {
         arguments: '{}',
         callId: 'call_0',
-        id: 'item_0',
         name: 'weather',
         type: 'tool-call',
       },
@@ -232,7 +192,7 @@ describe('eventBuilder', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
-    builder.start('tool', 'tool-call', { callId: 'call_1', id: 'call_1', name: 'weather' })
+    builder.start('tool', 'tool-call', { callId: 'call_1', name: 'weather' })
     builder.delta('tool', '{}')
     builder.done('completed', 'stop')
     builder.flush()
@@ -245,7 +205,7 @@ describe('eventBuilder', () => {
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
     builder.done('completed', 'stop', {
-      content: [{ arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' }],
+      content: [{ arguments: '{}', callId: 'call_1', name: 'weather', type: 'tool-call' }],
       role: 'assistant',
       source: wireSource,
     })
@@ -258,14 +218,14 @@ describe('eventBuilder', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
-    builder.start('tool', 'tool-call', { callId: 'call_1', id: 'call_1', name: 'weather' })
+    builder.start('tool', 'tool-call', { callId: 'call_1', name: 'weather' })
     builder.delta('tool', '{}')
     builder.done('incomplete')
     builder.flush()
 
     expect(events.at(-1)).toEqual({
       message: {
-        content: [{ arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' }],
+        content: [{ arguments: '{}', callId: 'call_1', name: 'weather', type: 'tool-call' }],
         role: 'assistant',
         source: wireSource,
       },
@@ -278,7 +238,7 @@ describe('eventBuilder', () => {
     const events: TextEvent[] = []
     const builder = eventBuilder(event => events.push(event), () => {}, wireSource)
 
-    builder.start('tool', 'tool-call', { callId: 'call_1', id: 'call_1', name: 'weather' })
+    builder.start('tool', 'tool-call', { callId: 'call_1', name: 'weather' })
     builder.delta('tool', '{}')
     builder.done('completed', 'stop', { content: [{ text: 'done', type: 'text' }], role: 'assistant', source: wireSource })
     builder.flush()

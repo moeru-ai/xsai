@@ -10,4 +10,6 @@ export interface ResponsesPartMetadata {
   citations?: ResponsesAnnotation[]
   encryptedContent?: string
   itemId?: string
+  phase?: 'commentary' | 'final_answer'
+  status?: string
 }

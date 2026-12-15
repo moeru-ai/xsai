@@ -96,12 +96,13 @@ Details of the hooks are in [Control the tool loop](/text/tools#control-the-loop
 | `assistant` | A string, or an array of `text`, `reasoning`, `refusal`, `tool-call`, and `provider` Parts. |
 | `system`, `developer` | A string, or an array of `text` Parts. |
 
-An assistant message can also have an `id`, `providerMetadata`, and `source`.
+An assistant message can also have `providerMetadata` and `source`.
 `source` is the request URL of the step that produced the message.
 Adapters set it on the `step.end` message.
 An adapter sends `provider` Parts back only when the message `source` is the same as its own request URL.
 A message without `source` sends no `provider` Parts.
 Opaque reasoning data follows the same rule. It is in `providerMetadata` of the `reasoning` Part: `responses.encryptedContent` and `responses.itemId`, `messages.signature` and `messages.redactedData`, and `chat.reasoning_details`.
+Responses item ids follow it too. `text`, `refusal`, and `tool-call` Parts keep `responses.itemId` and `responses.status`, and message Parts also keep `responses.phase`. Responses replays them to the same source, so each output item goes back as it came.
 Reasoning `text` and `summary` are portable. Chat sends them from any source as `reasoning_content`. Messages and Responses send reasoning only to the same source, as that endpoint returned it, because their reasoning fields carry provider data.
 To reuse a message on a compatible endpoint, set its `source` to that endpoint's request URL.
 `MessageProviderMetadata` and `PartProviderMetadata` are interfaces that adapters extend.
@@ -114,10 +115,10 @@ To reuse a message on a compatible endpoint, set its `source` to that endpoint's
 | `audio` | `data: string \| URL`, base64 `data:` URL. User input only. |
 | `image` | `data: string \| URL`, optional `detail: 'auto' \| 'high' \| 'low'`. |
 | `file` | `data: string \| URL`, optional `filename: string`, optional `detail: 'auto' \| 'high' \| 'low'`. |
-| `tool-call` | `arguments: string`, `callId`, `id`, `name`. |
+| `tool-call` | `arguments: string`, `callId`, `name`, optional `providerMetadata`. |
 | `tool-result` | `callId`, `output`, optional `isError`. `output` is a string or an array of `text` and `image` Parts. |
 | `reasoning` | `content`, an array of `{ type, text }` where `type` is `text` or `summary`. Optional `providerMetadata`. |
-| `refusal` | `refusal: string`. |
+| `refusal` | `refusal: string`, optional `providerMetadata`. |
 | `provider` | `value: unknown`. Holds content that has no shared form. Sent back only to the message `source`. |
 
 ## Tools

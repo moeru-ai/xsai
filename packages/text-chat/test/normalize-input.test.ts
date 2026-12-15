@@ -59,7 +59,6 @@ describe('normalize input', () => {
           content: [{
             arguments: '{"city":"Taipei"}',
             callId: 'call_1',
-            id: 'call_1',
             name: 'get_weather',
             type: 'tool-call',
           }],
@@ -225,7 +224,7 @@ describe('normalize input', () => {
             providerMetadata: { chat: { reasoning_details: details, reasoning_field: 'reasoning' } },
             type: 'reasoning',
           },
-          { arguments: '{}', callId: 'call_1', id: 'call_1', name: 'lookup', type: 'tool-call' },
+          { arguments: '{}', callId: 'call_1', name: 'lookup', type: 'tool-call' },
         ],
         role: 'assistant',
         source,

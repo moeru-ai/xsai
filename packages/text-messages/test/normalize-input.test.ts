@@ -61,7 +61,6 @@ describe('normalize input', () => {
           content: [{
             arguments: '{"city":"Taipei"}',
             callId: 'toolu_1',
-            id: 'toolu_1',
             name: 'weather',
             type: 'tool-call',
           }],
