@@ -53,6 +53,9 @@ describe('messages options', () => {
 
     expect(bodies[0].stop_sequences).toEqual(['END'])
     expect(bodies[0]).not.toHaveProperty('providerOptions')
+
+    await (await model({ input: 'hi', maxOutputTokens: 10, stopSequences: [] })).cancel()
+    expect(bodies[1]).not.toHaveProperty('stop_sequences')
   })
 
   it('maps parallelToolCalls false to disable_parallel_tool_use on tool_choice', async () => {

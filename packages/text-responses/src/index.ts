@@ -25,6 +25,7 @@ declare module '@xsai/text' {
 export const responses = (options: HttpOptions): LanguageModel => async (modelOptions) => {
   const source = requestURL(options.path ?? 'responses', options.baseURL).toString()
   const providerOptions = modelOptions.providerOptions?.responses
+  const tools = mergeTools(providerOptions?.tools, modelOptions.tools)
   if (modelOptions.stopSequences != null && modelOptions.stopSequences.length > 0)
     throw new XSAIError('invalid-input', 'stopSequences is not supported on the Responses API')
 
@@ -36,7 +37,7 @@ export const responses = (options: HttpOptions): LanguageModel => async (modelOp
       instructions: modelOptions.instructions,
       max_output_tokens: modelOptions.maxOutputTokens,
       model: options.model,
-      parallel_tool_calls: modelOptions.parallelToolCalls,
+      parallel_tool_calls: tools == null ? undefined : modelOptions.parallelToolCalls,
       presence_penalty: providerOptions?.presencePenalty,
       reasoning: modelOptions.reasoningEffort == null
         ? undefined
@@ -47,7 +48,7 @@ export const responses = (options: HttpOptions): LanguageModel => async (modelOp
       temperature: modelOptions.temperature,
       text: normalizeFormat(modelOptions.outputFormat),
       tool_choice: normalizeToolChoice(modelOptions.toolChoice),
-      tools: mergeTools(providerOptions?.tools, modelOptions.tools),
+      tools,
       top_p: modelOptions.topP,
     },
     path: source,

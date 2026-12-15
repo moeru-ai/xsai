@@ -79,6 +79,7 @@ describe('chat options', () => {
         },
       },
       stopSequences: ['END'],
+      tools: [tool({ inputSchema: { type: 'object' }, name: 'weather' })],
     })
     await stream.cancel()
 
@@ -91,6 +92,16 @@ describe('chat options', () => {
       top_k: 20,
     })
     expect(bodies[0]).not.toHaveProperty('providerOptions')
+  })
+
+  it('omits parallel_tool_calls without tools and stop for empty stop sequences', async () => {
+    const { bodies, fetch } = captureRequests()
+    const model = chat({ baseURL: 'https://x/v1/', fetch, model: 'm' })
+    await (await model({ input: 'hi', parallelToolCalls: false, stopSequences: [], tools: [] })).cancel()
+
+    expect(bodies[0]).not.toHaveProperty('parallel_tool_calls')
+    expect(bodies[0]).not.toHaveProperty('stop')
+    expect(bodies[0]).not.toHaveProperty('tools')
   })
 
   it('sends serviceTier unchanged and omits it when unset', async () => {

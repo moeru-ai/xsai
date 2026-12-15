@@ -50,7 +50,7 @@ export const messages = (options: HttpOptions): LanguageModel => async (modelOpt
         ? undefined
         : { effort: modelOptions.reasoningEffort, format: outputFormat },
       service_tier: modelOptions.serviceTier,
-      stop_sequences: modelOptions.stopSequences,
+      stop_sequences: modelOptions.stopSequences?.length === 0 ? undefined : modelOptions.stopSequences,
       stream: true,
       system,
       temperature: modelOptions.temperature,

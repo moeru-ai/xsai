@@ -32,8 +32,8 @@ Without a consumer, it does not start the model.
 | `serviceTier` | A string, sent unchanged as `service_tier`. Common values are `auto`, `default`, `flex`, `priority`, and `standard_only`. The endpoint defines which values it accepts. |
 | `tools` | An array of tools from `tool()`. |
 | `toolChoice` | `auto`, `none`, `required`, or `{ name: string }`. |
-| `parallelToolCalls` | If `false`, the model calls at most one tool in a step. |
-| `stopSequences` | Strings that stop the output. Responses does not support them and throws `invalid-input` when the array is not empty. |
+| `parallelToolCalls` | If `false`, the model calls at most one tool in a step. Adapters send it only when the request has tools. |
+| `stopSequences` | Strings that stop the output. An empty array is the same as no value. Responses does not support them and throws `invalid-input` when the array is not empty. |
 | `outputFormat` | A strict schema for [structured output](/text/structured-output). |
 | `includeRawEvents` | If `true`, the stream also emits `raw` events with the provider events. |
 | `providerOptions` | Adapter-specific options, by [namespace](/text/adapters#provider-options). |

@@ -125,6 +125,7 @@ describe('responses options', () => {
           presencePenalty: -0.2,
         },
       },
+      tools: [tool({ inputSchema: { type: 'object' }, name: 'weather' })],
     })
     await stream.cancel()
 
@@ -145,6 +146,14 @@ describe('responses options', () => {
 
     await (await model({ input: 'hi', stopSequences: [] })).cancel()
     expect(bodies[0]).not.toHaveProperty('stop')
+  })
+
+  it('omits parallel_tool_calls without tools', async () => {
+    const { bodies, fetch } = captureRequests()
+    const model = responses({ baseURL: 'https://x/', fetch, model: 'm' })
+    await (await model({ input: 'hi', parallelToolCalls: false })).cancel()
+
+    expect(bodies[0]).not.toHaveProperty('parallel_tool_calls')
   })
 
   it('sends serviceTier unchanged and omits it when unset', async () => {
