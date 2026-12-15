@@ -147,8 +147,9 @@ const normalizeAssistantPart = (part: AssistantMessageContent, replay: boolean):
       return replay ? [part.value as ContentBlock] : []
     case 'reasoning':
       return replay ? normalizeReasoningPart(part) : []
+    // Messages has no refusal block. The refusal is still what the assistant said.
     case 'refusal':
-      throw new XSAIError('invalid-input', 'Refusal parts cannot be replayed on the Messages API')
+      return [{ text: part.refusal, type: 'text' }]
     case 'text':
       return [normalizeInputTextPart(part)]
     case 'tool-call':
