@@ -55,6 +55,16 @@ describe('responses event stream', () => {
     await expect(reasonOf([text, call])).resolves.toBe('tool-calls')
   })
 
+  it('finishes with refusal when a streamed refusal has no final output', async () => {
+    const events = await readEvents([
+      message({ content_index: 0, delta: 'No.', output_index: 0, type: 'response.refusal.delta' }),
+      message({ response: { status: 'completed' }, type: 'response.completed' }),
+      { data: '[DONE]' },
+    ])
+
+    expect(events.find(event => event.type === 'step.end')).toMatchObject({ reason: 'refusal', status: 'completed' })
+  })
+
   it('does not turn a local function result into provider content', async () => {
     const events = await readEvents([
       message({ response: { output: [{ call_id: 'call_1', id: 'fco_1', output: 'sunny', status: 'completed', type: 'function_call_output' }], status: 'completed' }, type: 'response.completed' }),
