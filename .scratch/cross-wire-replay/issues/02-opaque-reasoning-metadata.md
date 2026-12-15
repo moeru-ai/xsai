@@ -3,7 +3,7 @@
 Parent: ../map.md
 Type: task
 Labels: ready-for-agent
-Status: open
+Status: resolved
 Blocked by: 01
 
 ## Scope
@@ -30,3 +30,7 @@ Out of scope: some Chat models (DeepSeek, Kimi) require a reasoning field on eve
 - Chat sends reasoning text from another source as `reasoning_content`, without `reasoning_details`.
 - Same-source round trips still pass on all three wires.
 - Affected tests, type checks and lint pass.
+
+## Answer
+
+Implemented. `ReasoningPartContent.type` is `'summary' | 'text'` and `ReasoningPart.id` is removed. Responses stores `encryptedContent` and `itemId`, and Messages stores `signature` and `redactedData`, in `providerMetadata`. Messages and Responses replay reasoning only from the same source with that data. Chat sends reasoning text and summary from any source and its metadata only from the same source.

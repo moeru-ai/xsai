@@ -167,23 +167,21 @@ describe('normalizeInput', () => {
     }])
   })
 
-  it('normalizes reasoning content as a reasoning item', () => {
-    expect(normalizeInput([{
-      content: [{
-        content: [
-          { text: 'Summary', type: 'summary' },
-          { text: 'opaque', type: 'encrypted' },
-        ],
-        id: 'reasoning_1',
-        type: 'reasoning',
-      }],
-      role: 'assistant',
-    }])).toEqual([{
+  it('replays same-source reasoning metadata as a reasoning item', () => {
+    const reasoning = {
+      content: [{ text: 'Summary', type: 'summary' as const }, { text: 'private', type: 'text' as const }],
+      providerMetadata: { responses: { encryptedContent: 'opaque', itemId: 'rs_1' } },
+      type: 'reasoning' as const,
+    }
+
+    expect(normalizeInput([{ content: [reasoning], role: 'assistant', source: 'https://example.com/v1/responses' }])).toEqual([{
       encrypted_content: 'opaque',
-      id: 'reasoning_1',
+      id: 'rs_1',
       summary: [{ text: 'Summary', type: 'summary_text' }],
       type: 'reasoning',
     }])
+    expect(normalizeInput([{ content: [reasoning], role: 'assistant', source: 'https://other.example/v1/responses' }])).toEqual([])
+    expect(normalizeInput([{ content: [reasoning], role: 'assistant' }])).toEqual([])
   })
 
   it('preserves assistant output order', () => {
@@ -194,9 +192,8 @@ describe('normalizeInput', () => {
           content: [
             { text: 'summary', type: 'summary' },
             { text: 'private thought', type: 'text' },
-            { text: 'redacted thought', type: 'redacted' },
           ],
-          id: 'reasoning_1',
+          providerMetadata: { responses: { encryptedContent: 'redacted thought', itemId: 'reasoning_1' } },
           type: 'reasoning',
         },
         {
@@ -209,6 +206,7 @@ describe('normalizeInput', () => {
       ],
       id: 'message_1',
       role: 'assistant',
+      source: 'https://example.com/v1/responses',
     }])).toEqual([
       {
         content: [{ text: 'answer', type: 'output_text' }],
@@ -232,7 +230,7 @@ describe('normalizeInput', () => {
     ])
   })
 
-  it('preserves reasoning without an id', () => {
+  it('skips reasoning without replay metadata', () => {
     expect(normalizeInput([{
       content: [
         { content: [{ text: 'unreplayable', type: 'text' }], type: 'reasoning' },
@@ -240,10 +238,6 @@ describe('normalizeInput', () => {
       ],
       role: 'assistant',
     }])).toEqual([
-      {
-        summary: [],
-        type: 'reasoning',
-      },
       {
         content: [{ text: 'answer', type: 'output_text' }],
         role: 'assistant',

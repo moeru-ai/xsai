@@ -134,6 +134,22 @@ describe('messages event stream', () => {
     ])
   })
 
+  it('keeps redacted thinking data in providerMetadata', async () => {
+    const events = await readEvents([
+      message({ message: { id: 'msg_1', usage: {} }, type: 'message_start' }),
+      message({ content_block: { data: 'redacted-data', type: 'redacted_thinking' }, index: 0, type: 'content_block_start' }),
+      message({ index: 0, type: 'content_block_stop' }),
+      message({ delta: { stop_reason: 'end_turn' }, type: 'message_delta', usage: {} }),
+      message({ type: 'message_stop' }),
+    ])
+
+    expect(events.find(event => event.type === 'content.end')).toEqual({
+      content: { content: [], providerMetadata: { messages: { redactedData: 'redacted-data' } }, type: 'reasoning' },
+      index: 0,
+      type: 'content.end',
+    })
+  })
+
   it('assembles thinking blocks with streamed signatures', async () => {
     await expect(readEvents([
       message({

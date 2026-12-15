@@ -14,5 +14,6 @@ export interface MessagesPartMetadata {
   /** Places a cache breakpoint at the end of this text part. */
   cacheControl?: MessagesCacheControl
   citations?: MessagesCitation[]
+  redactedData?: string
   signature?: string
 }

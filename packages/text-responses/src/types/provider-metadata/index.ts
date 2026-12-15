@@ -8,4 +8,6 @@ export type ResponsesAnnotation
 
 export interface ResponsesPartMetadata {
   citations?: ResponsesAnnotation[]
+  encryptedContent?: string
+  itemId?: string
 }

@@ -30,7 +30,7 @@ export const chat = (options: HttpOptions): LanguageModel => async (modelOptions
     body: {
       frequency_penalty: providerOptions?.frequencyPenalty,
       max_tokens: modelOptions.maxOutputTokens,
-      messages: normalizeInput(modelOptions),
+      messages: normalizeInput(modelOptions, source),
       model: options.model,
       parallel_tool_calls: tools == null ? undefined : modelOptions.parallelToolCalls,
       presence_penalty: providerOptions?.presencePenalty,

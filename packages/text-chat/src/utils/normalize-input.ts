@@ -72,10 +72,7 @@ const normalizeToolResultPart = (part: ToolResultPart, images: ChatContentPart[]
 }
 
 const reasoningText = (part: ReasoningPart): string =>
-  part.content
-    .filter(content => content.type === 'text')
-    .map(content => content.text)
-    .join('')
+  part.content.map(content => content.text).join('')
 
 const normalizeToolCallPart = (part: ToolCallPart): NonNullable<ChatMessage['tool_calls']>[number] => ({
   function: {
@@ -86,10 +83,11 @@ const normalizeToolCallPart = (part: ToolCallPart): NonNullable<ChatMessage['too
   type: 'function',
 })
 
-const normalizeAssistantMessage = (message: AssistantMessage): ChatMessage | undefined => {
+const normalizeAssistantMessage = (message: AssistantMessage, source: string): ChatMessage | undefined => {
   if (typeof message.content === 'string')
     return { content: message.content, role: 'assistant' }
 
+  const replay = message.source === source
   const content: ChatContentPart[] = []
   const reasoning: string[] = []
   const reasoningDetails: NonNullable<ChatMessage['reasoning_details']> = []
@@ -103,8 +101,10 @@ const normalizeAssistantMessage = (message: AssistantMessage): ChatMessage | und
         break
       case 'reasoning':
         reasoning.push(reasoningText(part))
-        reasoningDetails.push(...part.providerMetadata?.chat?.reasoning_details ?? [])
-        reasoningField = part.providerMetadata?.chat?.reasoning_field ?? reasoningField
+        if (replay) {
+          reasoningDetails.push(...part.providerMetadata?.chat?.reasoning_details ?? [])
+          reasoningField = part.providerMetadata?.chat?.reasoning_field ?? reasoningField
+        }
         break
       case 'refusal':
         refusal.push(part.refusal)
@@ -207,7 +207,7 @@ const normalizeUserMessage = (message: UserMessage, messages: ChatMessage[]): vo
 }
 
 /** @internal */
-export const normalizeInput = (options: LanguageModelOptions): ChatMessage[] => {
+export const normalizeInput = (options: LanguageModelOptions, source: string): ChatMessage[] => {
   const messages: ChatMessage[] = []
 
   if (options.instructions != null)
@@ -219,7 +219,7 @@ export const normalizeInput = (options: LanguageModelOptions): ChatMessage[] => 
     switch (message.role) {
       case 'assistant':
         {
-          const assistant = normalizeAssistantMessage(message)
+          const assistant = normalizeAssistantMessage(message, source)
           if (assistant != null)
             messages.push(assistant)
         }

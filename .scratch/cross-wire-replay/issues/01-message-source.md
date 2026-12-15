@@ -3,7 +3,7 @@
 Parent: ../map.md
 Type: task
 Labels: ready-for-agent
-Status: open
+Status: resolved
 
 ## Scope
 
@@ -21,3 +21,7 @@ Implement the source decisions in `../map.md`.
 - A `ProviderPart` is replayed only when the message `source` equals the request URL.
 - A message without `source` replays no `ProviderPart`.
 - Affected tests, type checks and lint pass.
+
+## Answer
+
+Implemented in #362. Adapters set `source` on the `step.end` message. `ProviderPart.source` is removed, and provider Parts replay only on a strict source match.

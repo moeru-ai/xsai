@@ -101,6 +101,8 @@ An assistant message can also have an `id`, `providerMetadata`, and `source`.
 Adapters set it on the `step.end` message.
 An adapter sends `provider` Parts back only when the message `source` is the same as its own request URL.
 A message without `source` sends no `provider` Parts.
+Opaque reasoning data follows the same rule. It is in `providerMetadata` of the `reasoning` Part: `responses.encryptedContent` and `responses.itemId`, `messages.signature` and `messages.redactedData`, and `chat.reasoning_details`.
+Reasoning `text` and `summary` are portable. Chat sends them from any source as `reasoning_content`. Messages and Responses send reasoning only with its opaque data from the same source, because they have no unsigned reasoning field.
 To reuse a message on a compatible endpoint, set its `source` to that endpoint's request URL.
 `MessageProviderMetadata` and `PartProviderMetadata` are interfaces that adapters extend.
 
@@ -114,7 +116,7 @@ To reuse a message on a compatible endpoint, set its `source` to that endpoint's
 | `file` | `data: string \| URL`, optional `filename: string`, optional `detail: 'auto' \| 'high' \| 'low'`. |
 | `tool-call` | `arguments: string`, `callId`, `id`, `name`. |
 | `tool-result` | `callId`, `output`, optional `isError`. `output` is a string or an array of `text` and `image` Parts. |
-| `reasoning` | `content`, an array of `{ type, text }` where `type` is `text`, `summary`, `encrypted`, or `redacted`. Optional `id` and `providerMetadata`. |
+| `reasoning` | `content`, an array of `{ type, text }` where `type` is `text` or `summary`. Optional `providerMetadata`. |
 | `refusal` | `refusal: string`. |
 | `provider` | `value: unknown`. Holds content that has no shared form. Sent back only to the message `source`. |
 

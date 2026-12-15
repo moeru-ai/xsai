@@ -219,7 +219,6 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
             content: accumulated.content.length === 0
               ? [{ text: '', type: 'text' as const }]
               : accumulated.content,
-            id: state.id,
           }
         : accumulated
     const authoritative = extra?.content ?? built

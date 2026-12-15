@@ -41,14 +41,13 @@ export interface ProviderPart {
 
 export interface ReasoningPart {
   content: ReasoningPartContent[]
-  id?: string
   providerMetadata?: PartProviderMetadata
   type: 'reasoning'
 }
 
 export interface ReasoningPartContent {
   text: string
-  type: 'encrypted' | 'redacted' | 'summary' | 'text'
+  type: 'summary' | 'text'
 }
 
 export interface RefusalPart {
