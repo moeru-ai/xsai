@@ -149,7 +149,7 @@ const normalizeAssistantPart = (part: AssistantMessageContent, replay: boolean):
       return replay ? normalizeReasoningPart(part) : []
     // Messages has no refusal block. The refusal is still what the assistant said.
     case 'refusal':
-      return [{ text: part.refusal, type: 'text' }]
+      return part.refusal === '' ? [] : [{ text: part.refusal, type: 'text' }]
     case 'text':
       return [normalizeInputTextPart(part)]
     case 'tool-call':
