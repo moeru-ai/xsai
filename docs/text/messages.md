@@ -83,4 +83,5 @@ Messages rejects audio Parts with `invalid-input` before sending a request.
 
 The field names of each Part are in the [text API reference](/text/api#parts).
 A refusal is its own Part and never appears as `text`.
+The Messages API has no refusal block, so `@xsai/text-messages` sends a replayed refusal as a text block.
 A `provider` Part keeps content that has no shared form, so you can send it back unchanged.

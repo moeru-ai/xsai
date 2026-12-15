@@ -146,16 +146,20 @@ describe('normalize input', () => {
     })
   })
 
-  it('rejects refusal parts with an invalid-input error', () => {
-    const call = () => normalizeInput({
+  it('replays refusal parts as text blocks', () => {
+    expect(normalizeInput({
       input: [{ content: [{ refusal: 'I cannot help', type: 'refusal' }], role: 'assistant' }],
+    })).toEqual({
+      messages: [{ content: [{ text: 'I cannot help', type: 'text' }], role: 'assistant' }],
     })
+  })
 
-    expect(call).toThrow(XSAIError)
-    expect(call).toThrow(expect.objectContaining({
-      code: 'invalid-input',
-      message: 'Refusal parts cannot be replayed on the Messages API',
-    }))
+  it('drops empty refusal parts', () => {
+    expect(normalizeInput({
+      input: [{ content: [{ refusal: '', type: 'refusal' }, { text: 'ok', type: 'text' }], role: 'assistant' }],
+    })).toEqual({
+      messages: [{ content: [{ text: 'ok', type: 'text' }], role: 'assistant' }],
+    })
   })
 
   it('maps text/plain data URLs and non-http text to text documents', () => {
