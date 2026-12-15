@@ -39,8 +39,20 @@ describe('responses event stream', () => {
 
     expect(events).toEqual([
       { type: 'step.start' },
-      { message: { content: [], role: 'assistant', source: wireSource }, status: 'completed', type: 'step.end' },
+      { message: { content: [], role: 'assistant', source: wireSource }, reason: 'stop', status: 'completed', type: 'step.end' },
     ])
+  })
+
+  it('finishes completed responses with stop or tool-calls like the other wires', async () => {
+    const text = { content: [{ annotations: [], text: 'Hi', type: 'output_text' }], id: 'msg_1', role: 'assistant', status: 'completed', type: 'message' }
+    const call = { arguments: '{}', call_id: 'call_1', id: 'fc_1', name: 'weather', status: 'completed', type: 'function_call' }
+    const reasonOf = async (output: unknown[]) => (await readEvents([
+      message({ response: { output, status: 'completed' }, type: 'response.completed' }),
+      { data: '[DONE]' },
+    ])).find((event): event is StepEndEvent => event.type === 'step.end')?.reason
+
+    await expect(reasonOf([text])).resolves.toBe('stop')
+    await expect(reasonOf([text, call])).resolves.toBe('tool-calls')
   })
 
   it('does not turn a local function result into provider content', async () => {

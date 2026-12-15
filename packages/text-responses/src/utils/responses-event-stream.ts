@@ -207,7 +207,9 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
       }
 
       const reason = normalizeFinishReason(response)
-        ?? (status === 'completed' && message?.content.some(part => part.type === 'refusal') ? 'refusal' : undefined)
+        ?? (status === 'completed'
+          ? message?.content.some(part => part.type === 'refusal') === true ? 'refusal' : 'stop'
+          : undefined)
       builder.done(status, reason, message)
     }
 
