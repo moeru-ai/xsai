@@ -146,7 +146,7 @@ export class MessagesEventStream extends WireEventStream<MessagesEvent> {
       case 'redacted_thinking':
         builder.start(event.index, 'reasoning')
         builder.end(event.index, {
-          content: { content: [{ text: block.data, type: 'redacted' }], type: 'reasoning' },
+          content: { content: [], providerMetadata: { messages: { redactedData: block.data } }, type: 'reasoning' },
         })
         break
       case 'text':

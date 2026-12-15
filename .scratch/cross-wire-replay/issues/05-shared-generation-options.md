@@ -3,7 +3,7 @@
 Parent: ../map.md
 Type: task
 Labels: ready-for-agent
-Status: open
+Status: resolved
 
 ## Scope
 
@@ -18,3 +18,7 @@ Status: open
 - Each wire maps the options as listed.
 - Responses rejects `stopSequences` before fetch.
 - Affected tests, type checks and lint pass.
+
+## Answer
+
+Implemented in #364. Both options are in `LanguageModelOptions`. Adapters send `parallelToolCalls` only with tools and treat an empty `stopSequences` as unset. Responses rejects a non-empty `stopSequences` before fetch.

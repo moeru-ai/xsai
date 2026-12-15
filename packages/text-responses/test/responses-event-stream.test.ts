@@ -710,9 +710,8 @@ describe('responses event stream', () => {
           content: [
             { text: 'Think more', type: 'summary' },
             { text: 'Think', type: 'text' },
-            { text: 'encrypted', type: 'encrypted' },
           ],
-          id: 'reasoning_1',
+          providerMetadata: { responses: { encryptedContent: 'encrypted', itemId: 'reasoning_1' } },
           type: 'reasoning',
         },
         index: 0,
@@ -724,9 +723,8 @@ describe('responses event stream', () => {
             content: [
               { text: 'Think more', type: 'summary' },
               { text: 'Think', type: 'text' },
-              { text: 'encrypted', type: 'encrypted' },
             ],
-            id: 'reasoning_1',
+            providerMetadata: { responses: { encryptedContent: 'encrypted', itemId: 'reasoning_1' } },
             type: 'reasoning',
           }],
           role: 'assistant',

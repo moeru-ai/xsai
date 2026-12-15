@@ -23,7 +23,6 @@ import type {
   ItemParam,
   OutputTextContentParam,
   ReasoningItemParam,
-  ReasoningSummaryContentParam,
   RefusalContentParam,
   SystemMessageItemParam,
   UserMessageItemParam,
@@ -86,28 +85,17 @@ const normalizeFilePart = (part: FilePart): ResponsesInputFileContentParam => {
     : { detail: part.detail, file_data: data, filename: part.filename, type: 'input_file' }
 }
 
-const normalizeReasoningPart = (part: ReasoningPart): ReasoningItemParam => {
-  const summary: ReasoningSummaryContentParam[] = []
-  let encryptedContent: string | undefined
-
-  for (const partContent of part.content) {
-    switch (partContent.type) {
-      case 'encrypted':
-      case 'redacted':
-        encryptedContent = partContent.text
-        break
-      case 'summary':
-        summary.push({ text: partContent.text, type: 'summary_text' })
-        break
-      case 'text':
-        break
-    }
-  }
+const normalizeReasoningPart = (part: ReasoningPart): ReasoningItemParam | undefined => {
+  const metadata = part.providerMetadata?.responses
+  if (metadata?.encryptedContent == null && metadata?.itemId == null)
+    return undefined
 
   return {
-    encrypted_content: encryptedContent,
-    id: part.id,
-    summary,
+    encrypted_content: metadata.encryptedContent,
+    id: metadata.itemId,
+    summary: part.content
+      .filter(content => content.type === 'summary')
+      .map(content => ({ text: content.text, type: 'summary_text' })),
     type: 'reasoning',
   }
 }
@@ -146,6 +134,7 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): r
   if (typeof message.content === 'string')
     return [createMessageItem([{ text: message.content, type: 'output_text' }])]
 
+  const replay = message.source === source
   const items: ReplayItem[] = []
   let content: (OutputTextContentParam | RefusalContentParam)[] = []
   let includeId = true
@@ -162,15 +151,19 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): r
   for (const part of message.content) {
     switch (part.type) {
       case 'provider':
-        if (message.source === source) {
+        if (replay) {
           flushContent()
           items.push(part.value as Record<string, unknown>)
         }
         break
-      case 'reasoning':
-        flushContent()
-        items.push(normalizeReasoningPart(part))
+      case 'reasoning': {
+        const reasoning = replay ? normalizeReasoningPart(part) : undefined
+        if (reasoning != null) {
+          flushContent()
+          items.push(reasoning)
+        }
         break
+      }
       case 'refusal':
         content.push({ refusal: part.refusal, type: 'refusal' })
         break

@@ -5,7 +5,6 @@ import type {
   ImagePart,
   LanguageModelOptions,
   ReasoningPart,
-  ReasoningPartContent,
   SystemMessageContent,
   TextPart,
   ToolCallPart,
@@ -105,29 +104,19 @@ const normalizeToolResultPart = (part: ToolResultPart): ToolResultBlock => ({
   type: 'tool_result',
 })
 
-const normalizeReasoningPartContent = (content: ReasoningPartContent): ContentBlock[] => {
-  switch (content.type) {
-    case 'encrypted':
-    case 'redacted':
-      return [{ data: content.text, type: 'redacted_thinking' }]
-    case 'summary':
-      return []
-    case 'text':
-      return [{ thinking: content.text, type: 'thinking' }]
-  }
-}
-
+// Only called for the same source, so thinking goes back as that endpoint sent it, signed or not.
 const normalizeReasoningPart = (part: ReasoningPart): ContentBlock[] => {
-  const blocks = part.content.flatMap(normalizeReasoningPartContent)
-  const signature = part.providerMetadata?.messages?.signature
-  if (signature == null)
-    return blocks
+  const metadata = part.providerMetadata?.messages
+  if (metadata?.redactedData != null)
+    return [{ data: metadata.redactedData, type: 'redacted_thinking' }]
 
-  // A signature belongs to the thinking block it closed.
-  const block = blocks.findLast(block => block.type === 'thinking')
-  if (block?.type === 'thinking')
-    block.signature = signature
-  return blocks
+  const thinking = part.content
+    .filter(content => content.type === 'text')
+    .map(content => content.text)
+    .join('')
+  if (thinking === '' && metadata?.signature == null)
+    return []
+  return [{ ...(metadata?.signature == null ? {} : { signature: metadata.signature }), thinking, type: 'thinking' }]
 }
 
 const normalizeToolCallPart = (part: ToolCallPart): ToolUseBlock => ({
@@ -157,7 +146,7 @@ const normalizeAssistantPart = (part: AssistantMessageContent, replay: boolean):
     case 'provider':
       return replay ? [part.value as ContentBlock] : []
     case 'reasoning':
-      return normalizeReasoningPart(part)
+      return replay ? normalizeReasoningPart(part) : []
     case 'refusal':
       throw new XSAIError('invalid-input', 'Refusal parts cannot be replayed on the Messages API')
     case 'text':

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 
 import { normalizeInput } from '../src/utils/normalize-input'
 
+const source = 'https://example.com/v1/chat/completions'
+
 describe('normalize input', () => {
   it('skips foreign provider-only assistant messages', () => {
     expect(normalizeInput({
@@ -10,7 +12,7 @@ describe('normalize input', () => {
         { content: [{ type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } }], role: 'assistant', source: 'https://example.com/v1/responses' },
         { content: 'more', role: 'user' },
       ],
-    })).toEqual([{ content: 'more', role: 'user' }])
+    }, source)).toEqual([{ content: 'more', role: 'user' }])
   })
 
   it('keeps system/developer roles and prepends instructions as a system message', () => {
@@ -21,7 +23,7 @@ describe('normalize input', () => {
         { content: [{ text: 'dev note', type: 'text' }], role: 'developer' },
       ],
       instructions: 'instructions',
-    })).toEqual([
+    }, source)).toEqual([
       { content: 'instructions', role: 'system' },
       { content: 'be brief', role: 'system' },
       { content: 'hi', role: 'user' },
@@ -40,7 +42,7 @@ describe('normalize input', () => {
           role: 'assistant',
         },
       ],
-    })).toEqual([
+    }, source)).toEqual([
       {
         content: 'hi',
         refusal: 'I cannot help',
@@ -71,7 +73,7 @@ describe('normalize input', () => {
           role: 'user',
         },
       ],
-    })).toEqual([
+    }, source)).toEqual([
       { content: 'weather?', role: 'user' },
       {
         content: '',
@@ -97,7 +99,7 @@ describe('normalize input', () => {
         ],
         role: 'user',
       }],
-    })).toEqual([
+    }, source)).toEqual([
       { content: '(no output)', role: 'tool', tool_call_id: 'call_1' },
       { content: '(no output)', role: 'tool', tool_call_id: 'call_2' },
       { content: 'ok', role: 'tool', tool_call_id: 'call_3' },
@@ -122,7 +124,7 @@ describe('normalize input', () => {
         ],
         role: 'user',
       }],
-    })).toEqual([
+    }, source)).toEqual([
       { content: 'Took a screenshot.', role: 'tool', tool_call_id: 'call_1' },
       { content: '(see attached image)', role: 'tool', tool_call_id: 'call_2' },
       { content: 'done', role: 'tool', tool_call_id: 'call_3' },
@@ -138,23 +140,61 @@ describe('normalize input', () => {
     ])
   })
 
+  it('sends portable reasoning from another source without its metadata', () => {
+    expect(normalizeInput({
+      input: [{
+        content: [
+          {
+            content: [{ text: 'Plan.', type: 'summary' }, { text: 'Think', type: 'text' }],
+            providerMetadata: { chat: { reasoning_details: [{ text: 'Think', type: 'reasoning.text' }], reasoning_field: 'reasoning' } },
+            type: 'reasoning',
+          },
+          { text: 'Done', type: 'text' },
+        ],
+        role: 'assistant',
+        source: 'https://example.com/v1/messages',
+      }],
+    }, source)).toEqual([{
+      content: 'Done',
+      reasoning_content: 'Plan.\n\nThink',
+      role: 'assistant',
+    }])
+  })
+
+  it('joins reasoning content with blank lines and sends no empty reasoning', () => {
+    expect(normalizeInput({
+      input: [{
+        content: [
+          { content: [{ text: 'First.', type: 'summary' }, { text: 'Second.', type: 'summary' }], type: 'reasoning' },
+          { content: [], providerMetadata: { messages: { redactedData: 'opaque' } }, type: 'reasoning' },
+          { text: 'Done', type: 'text' },
+        ],
+        role: 'assistant',
+      }, {
+        content: [{ content: [], type: 'reasoning' }, { text: 'Again', type: 'text' }],
+        role: 'assistant',
+      }],
+    }, source)).toEqual([
+      { content: 'Done', reasoning_content: 'First.\n\nSecond.', role: 'assistant' },
+      { content: 'Again', role: 'assistant' },
+    ])
+  })
+
   it('replays reasoning under the captured field name', () => {
     expect(normalizeInput({
       input: [{
         content: [
           {
-            content: [
-              { text: 'Think', type: 'text' },
-              { text: 'redacted-data', type: 'redacted' },
-            ],
+            content: [{ text: 'Think', type: 'text' }],
             providerMetadata: { chat: { reasoning_field: 'reasoning' } },
             type: 'reasoning',
           },
           { text: 'Done', type: 'text' },
         ],
         role: 'assistant',
+        source,
       }],
-    })).toEqual([{
+    }, source)).toEqual([{
       content: 'Done',
       reasoning: 'Think',
       role: 'assistant',
@@ -165,7 +205,7 @@ describe('normalize input', () => {
         content: [{ content: [{ text: 'Think', type: 'text' }], type: 'reasoning' }],
         role: 'assistant',
       }],
-    })).toEqual([{
+    }, source)).toEqual([{
       content: '',
       reasoning_content: 'Think',
       role: 'assistant',
@@ -188,8 +228,9 @@ describe('normalize input', () => {
           { arguments: '{}', callId: 'call_1', id: 'call_1', name: 'lookup', type: 'tool-call' },
         ],
         role: 'assistant',
+        source,
       }],
-    })).toEqual([{
+    }, source)).toEqual([{
       content: '',
       reasoning: 'Think',
       reasoning_details: details,
@@ -207,7 +248,7 @@ describe('normalize input', () => {
         ],
         role: 'user',
       }],
-    })).toEqual([{
+    }, source)).toEqual([{
       content: [
         { image_url: { url: 'https://example.com/cat.png' }, type: 'image_url' },
         { image_url: { url: 'data:image/png;base64,aGVsbG8=' }, type: 'image_url' },
@@ -225,7 +266,7 @@ describe('normalize input', () => {
         ],
         role: 'user',
       }],
-    })).toEqual([{
+    }, source)).toEqual([{
       content: [
         { image_url: { detail: 'low', url: 'https://example.com/cat.png' }, type: 'image_url' },
         { image_url: { detail: 'high', url: 'data:image/png;base64,aGVsbG8=' }, type: 'image_url' },
@@ -242,7 +283,7 @@ describe('normalize input', () => {
         ],
         role: 'user',
       }],
-    })).toEqual([{
+    }, source)).toEqual([{
       content: [
         { file: { file_data: 'data:application/pdf;base64,JVBERi0xLjc=', filename: 'report.pdf' }, type: 'file' },
       ],
@@ -253,7 +294,7 @@ describe('normalize input', () => {
   it('rejects non-URL image data with an invalid-input error', () => {
     const call = () => normalizeInput({
       input: [{ content: [{ data: 'not a url', type: 'image' }], role: 'user' }],
-    })
+    }, source)
 
     expect(call).toThrow(XSAIError)
     expect(call).toThrow(expect.objectContaining({

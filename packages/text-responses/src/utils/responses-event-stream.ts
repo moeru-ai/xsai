@@ -95,10 +95,14 @@ const normalizeReasoningPart = (item: Extract<Responses.ItemField, { type: 'reas
       part.type === 'reasoning_text' ? [{ text: part.text, type: 'text' }] : []),
   ]
 
-  if (item.encrypted_content != null)
-    reasoningContent.push({ text: item.encrypted_content, type: 'encrypted' })
-
-  return { content: reasoningContent, id: item.id, type: 'reasoning' }
+  return {
+    content: reasoningContent,
+    providerMetadata: { responses: {
+      ...(item.encrypted_content == null ? {} : { encryptedContent: item.encrypted_content }),
+      ...(item.id == null ? {} : { itemId: item.id }),
+    } },
+    type: 'reasoning',
+  }
 }
 
 interface NormalizedOutputItem {

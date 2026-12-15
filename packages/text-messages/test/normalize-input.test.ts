@@ -97,30 +97,31 @@ describe('normalize input', () => {
     })
   })
 
-  it('replays reasoning parts as thinking/redacted_thinking blocks', () => {
-    expect(normalizeInput({
-      input: [{
-        content: [{
-          content: [
-            { text: 'Think', type: 'text' },
-            { text: 'redacted-data', type: 'redacted' },
-            { text: 'summary text', type: 'summary' },
-            { text: 'encrypted-data', type: 'encrypted' },
-          ],
-          providerMetadata: { messages: { signature: 'sig_1' } },
-          type: 'reasoning',
-        }],
-        role: 'assistant',
-      }],
-    })).toEqual({
+  it('replays same-source reasoning as it came and skips other sources', () => {
+    const content = [
+      {
+        content: [{ text: 'Think', type: 'text' as const }, { text: 'summary text', type: 'summary' as const }],
+        providerMetadata: { messages: { signature: 'sig_1' } },
+        type: 'reasoning' as const,
+      },
+      { content: [], providerMetadata: { messages: { redactedData: 'redacted-data' } }, type: 'reasoning' as const },
+      { content: [{ text: 'unsigned', type: 'text' as const }], type: 'reasoning' as const },
+      { text: 'Done', type: 'text' as const },
+    ]
+
+    expect(normalizeInput({ input: [{ content, role: 'assistant', source: 'https://example.com/v1/messages' }] })).toEqual({
       messages: [{
         content: [
           { signature: 'sig_1', thinking: 'Think', type: 'thinking' },
           { data: 'redacted-data', type: 'redacted_thinking' },
-          { data: 'encrypted-data', type: 'redacted_thinking' },
+          { thinking: 'unsigned', type: 'thinking' },
+          { text: 'Done', type: 'text' },
         ],
         role: 'assistant',
       }],
+    })
+    expect(normalizeInput({ input: [{ content, role: 'assistant', source: 'https://example.com/v1/responses' }] })).toEqual({
+      messages: [{ content: [{ text: 'Done', type: 'text' }], role: 'assistant' }],
     })
   })
 

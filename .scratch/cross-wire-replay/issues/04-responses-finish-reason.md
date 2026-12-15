@@ -3,7 +3,7 @@
 Parent: ../map.md
 Type: task
 Labels: ready-for-agent
-Status: open
+Status: resolved
 
 ## Scope
 
@@ -16,3 +16,7 @@ On a `completed` response, set `reason` to `tool-calls` when the output has a `f
 - A completed Responses step without a function call ends with `reason: 'stop'`.
 - Incomplete reasons do not change.
 - Affected tests, type checks and lint pass.
+
+## Answer
+
+Implemented in #363. A completed Responses step ends with `stop`, `tool-calls`, or `refusal`, including a refusal that came only from streamed deltas.
