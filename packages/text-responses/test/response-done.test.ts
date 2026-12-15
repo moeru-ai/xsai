@@ -62,7 +62,7 @@ describe('chatGPT response.done', () => {
     else {
       expect(terminal[0]).not.toHaveProperty('error')
     }
-    expect(terminal[0].reason).toBe(status === 'incomplete' ? 'length' : undefined)
+    expect(terminal[0].reason).toBe(status === 'incomplete' ? 'length' : status === 'completed' || status == null ? 'stop' : undefined)
   })
 
   it.each([

@@ -148,6 +148,9 @@ const normalizeStatus = (status: Responses.ResponseResource['status'] | undefine
 
 export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
   constructor(source: string, includeRawEvents = false) {
+    // Set from streamed deltas too, because a compatible endpoint can omit `output` on completion.
+    let hasRefusal = false
+
     const normalizeOutputItem = (item: Responses.ItemField, index: number): NormalizedOutputItem => {
       if (item.type === 'function_call_output')
         return { parts: [] }
@@ -158,6 +161,8 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
           const content = normalizeContentPart(part)
           return content == null ? [] : [{ content, key: contentPartKey(index, contentIndex) }]
         })
+        if (parts.some(part => part.content.type === 'refusal'))
+          hasRefusal = true
         return { messageId: item.id, parts }
       }
       if (item.type === 'reasoning')
@@ -206,9 +211,12 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
         return
       }
 
-      const reason = normalizeFinishReason(response)
-        ?? (status === 'completed' && message?.content.some(part => part.type === 'refusal') ? 'refusal' : undefined)
-      builder.done(status, reason, message)
+      if (status !== 'completed') {
+        builder.done(status, normalizeFinishReason(response), message)
+        return
+      }
+
+      builder.done(status, hasRefusal ? 'refusal' : 'stop', message)
     }
 
     super((event, builder) => {
@@ -270,7 +278,9 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
         case 'response.output_text.delta':
         case 'response.refusal.delta': {
           const key = contentPartKey(event.output_index, event.content_index)
-          builder.start(key, event.type === 'response.refusal.delta' ? 'refusal' : 'text')
+          const type = event.type === 'response.refusal.delta' ? 'refusal' : 'text'
+          hasRefusal ||= type === 'refusal'
+          builder.start(key, type)
           builder.delta(key, event.delta)
           break
         }

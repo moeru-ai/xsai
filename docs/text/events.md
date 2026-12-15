@@ -38,6 +38,7 @@ Each model request ends with exactly one `step.end`, called the terminal event.
 Its `status` is `completed`, `incomplete`, `cancelled`, or `failed`.
 A failed event carries an `error` and no `reason`.
 The other statuses can carry a normalized `reason`.
+On every wire, a `completed` event has `stop` or `tool-calls` unless the wire gives a more specific reason, such as `refusal`.
 
 A stream that ends without `step.end` is truncated, so the operation rejects with `truncated-stream`.
 A loop with tools emits one `step.end` for each step, and it also emits `content.start` and `content.end` events for local tool results.
