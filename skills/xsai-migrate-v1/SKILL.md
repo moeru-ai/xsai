@@ -38,5 +38,8 @@ Execute these steps in order. Do not skip a step until its completion criterion 
 - In browser or Electron renderer bundles that use `@xsai-ext/providers`, import from `@xsai-ext/providers/core` with explicit `protocols` and import individual `@xsai-ext/providers-data/<id>` modules instead of `/full`.
 - Update `APICallError` checks to `HttpError.isInstance(error)` (`status`, `headers.get(...)`) and network error checks to `XSAIError.isInstance(error) && error.code === 'network-error'`.
 - Keep images in tool results for `chat()`. It sends them in a user message after the tool messages, so remove any code that drops or moves tool result images for Chat Completions.
+- Move `stop` to top-level `stopSequences` and `parallelToolCalls` to top-level `parallelToolCalls`. Keep `seed`, `frequencyPenalty`, `presencePenalty`, and `streamOptions` under `providerOptions.<adapter>`. Do not set a non-empty `stopSequences` for `responses()`.
+- Pass per-request headers through the `headers` call option, or return them from `prepareStep`. Do not create a new model for each call only to change headers.
+- Persist returned assistant messages unchanged, including `source` and every `providerMetadata`. Do not strip them to save space, because the adapter needs them to replay reasoning and item ids to the same endpoint.
 - Read model list fields from `providerMetadata.models`: `created`, `ownedBy`, and gateway fields such as `context_length` under their original names. To type gateway fields, augment `ModelsEntryMetadata` from `@xsai/model`.
 - Wrap v0-only ecosystem packages behind a thin v1 model adapter instead of blocking the migration on external upgrades.

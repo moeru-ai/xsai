@@ -14,7 +14,7 @@ Replace v0 packages with their v1 equivalents before you update imports.
 | `@xsai/utils-chat` | None | Construct plain `Message` objects directly. |
 | `@xsai/generate-speech`, `@xsai/stream-speech`, `@xsai/generate-transcription`, `@xsai/stream-transcription` | `@xsai/audio` | One package covers speech and transcription. |
 | `@xsai/shared-stream` | `@xsai/shared` | `EventSourceParserStream` moved to `@xsai/shared`. |
-| `@xsai/embed`, `@xsai/image`, `@xsai/model`, `@xsai/shared`, `xsai`, `xsschema` | Same package name | Upgrade to `1.0.0-beta.12` or later. |
+| `@xsai/embed`, `@xsai/image`, `@xsai/model`, `@xsai/shared`, `xsai`, `xsschema` | Same package name | Upgrade to the latest `1.0.0` release. |
 | `@xsai-ext/providers` | `@xsai-ext/providers` and `@xsai-ext/providers-data` | Replaces `createOpenAI` and helper factories with catalog routing. |
 
 If your project imports from the umbrella `xsai` package, keep using `xsai`.
@@ -68,7 +68,10 @@ Rename request options across `generateText` and `streamText`.
 | `maxTokens` | `maxOutputTokens` | Required by `@xsai/text-messages`. |
 | `abortSignal` | `signal` | Standard `AbortSignal`. |
 | `maxSteps` | `stopWhen: maxSteps(n)` | Defaults to `maxSteps(10)`. |
-| `streamOptions`, `seed`, `stop`, `frequencyPenalty`, `presencePenalty`, `parallelToolCalls` | `providerOptions.<adapter>` | Adapter-specific fields live under `providerOptions`. |
+| `stop` | `stopSequences` | Shared by every adapter. Responses has no stop sequences and throws `invalid-input` when the array is not empty. |
+| `parallelToolCalls` | `parallelToolCalls` | Shared by every adapter. Sent only when the request has tools. |
+| `headers` | `headers` | Per call. Set after the adapter's own headers, so it can replace the authentication header. Use `headers` on `HttpOptions` for every call of a model. |
+| `streamOptions`, `seed`, `frequencyPenalty`, `presencePenalty` | `providerOptions.<adapter>` | Adapter-specific fields live under `providerOptions`. |
 | Extra body fields | `extraBody` on `HttpOptions` | Passed when you create the model. |
 
 `streamText` now returns `ReadableStream<TextEvent>` directly instead of an object with `textStream`, `fullStream`, `steps`, and `messages`.
@@ -119,7 +122,12 @@ v1 uses one `Message` shape for every text adapter.
 - Replace `{ type: 'input_audio', input_audio: { data, format } }` with `{ type: 'audio', data }` where `data` is a base64 `data:` URL.
 - Replace Chat file objects with `{ type: 'file', data, filename?, detail? }`.
 - Move tool results out of standalone `role: 'tool'` messages into `{ type: 'tool-result', callId, output, isError? }` Parts inside a `role: 'user'` message.
-- Keep returned assistant messages unchanged when you replay them in later turns. They preserve reasoning, citations, and `provider` Parts.
+- Replace `tool_calls` on assistant messages with `{ type: 'tool-call', callId, name, arguments }` Parts. `callId` is the tool call id. Parts have no other provider id.
+- Keep returned assistant messages unchanged when you replay them in later turns, and store them with `source` and every `providerMetadata`.
+  Each message has the `source` of the request that produced it.
+  An adapter sends endpoint-specific data back only when the message `source` equals its own request URL: reasoning signatures and encrypted content, Responses item ids, `phase` and `status`, and `provider` Parts.
+  If you send a message to another wire or endpoint, the adapter sends only its portable content.
+  Chat also sends reasoning text from any source.
 
 See [Messages and Parts](/text/messages).
 
