@@ -83,11 +83,11 @@ const messageMetadata = (item: MessageItem): ResponsesPartMetadata => ({
 
 const normalizeContentPart = (part: MessageContent, metadata: ResponsesPartMetadata = {}): AssistantMessageContent | undefined => {
   if (part.type === 'refusal')
-    return { providerMetadata: { responses: metadata }, refusal: part.refusal, type: 'refusal' }
+    return { providerMetadata: { responses: { ...metadata } }, refusal: part.refusal, type: 'refusal' }
   if (part.type === 'output_text') {
     const citations = part.annotations
     return {
-      providerMetadata: { responses: citations?.length ? { ...metadata, citations } : metadata },
+      providerMetadata: { responses: citations?.length ? { ...metadata, citations } : { ...metadata } },
       text: part.text,
       type: 'text',
     }
