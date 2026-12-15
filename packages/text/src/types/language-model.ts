@@ -19,11 +19,13 @@ export interface LanguageModelOptions {
   maxOutputTokens?: number
   /** Strict structured-output schema. */
   outputFormat?: UnresolvedSchema
+  parallelToolCalls?: boolean
   providerOptions?: LanguageModelProviderOptions
   /** Qualitative reasoning effort; provider-specific knobs stay in `providerOptions`. */
   reasoningEffort?: 'high' | 'low' | 'max' | 'medium' | 'none' | 'xhigh' | (string & {})
   serviceTier?: 'auto' | 'default' | 'flex' | 'priority' | 'standard_only' | (string & {})
   signal?: AbortSignal
+  stopSequences?: readonly string[]
   temperature?: number
   toolChoice?: ToolChoice
   tools?: Tool[]

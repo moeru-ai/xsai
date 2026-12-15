@@ -118,10 +118,10 @@ describe('responses options', () => {
     const model = responses({ baseURL: 'https://x/', fetch, model: 'm' })
     const stream = await model({
       input: 'hi',
+      parallelToolCalls: false,
       providerOptions: {
         responses: {
           frequencyPenalty: 0.4,
-          parallelToolCalls: false,
           presencePenalty: -0.2,
         },
       },
@@ -134,6 +134,17 @@ describe('responses options', () => {
       presence_penalty: -0.2,
     })
     expect(bodies[0]).not.toHaveProperty('providerOptions')
+  })
+
+  it('rejects stop sequences before fetch', async () => {
+    const { bodies, fetch } = captureRequests()
+    const model = responses({ baseURL: 'https://x/', fetch, model: 'm' })
+
+    await expect(model({ input: 'hi', stopSequences: ['END'] })).rejects.toMatchObject({ code: 'invalid-input' })
+    expect(bodies).toHaveLength(0)
+
+    await (await model({ input: 'hi', stopSequences: [] })).cancel()
+    expect(bodies[0]).not.toHaveProperty('stop')
   })
 
   it('sends serviceTier unchanged and omits it when unset', async () => {

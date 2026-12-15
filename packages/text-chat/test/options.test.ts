@@ -69,16 +69,16 @@ describe('chat options', () => {
     const model = chat({ baseURL: 'https://x/v1/', fetch, model: 'm' })
     const stream = await model({
       input: 'hi',
+      parallelToolCalls: false,
       providerOptions: {
         chat: {
           frequencyPenalty: 0.4,
-          parallelToolCalls: false,
           presencePenalty: -0.2,
           seed: 0,
-          stopSequences: ['END'],
           topK: 20,
         },
       },
+      stopSequences: ['END'],
     })
     await stream.cancel()
 

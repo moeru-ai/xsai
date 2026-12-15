@@ -109,8 +109,9 @@ export interface MessagesTool {
 }
 
 export type MessagesToolChoice
-  = | { name: string, type: 'tool' }
-    | { type: 'any' | 'auto' | 'none' }
+  = | { disable_parallel_tool_use?: boolean, name: string, type: 'tool' }
+    | { disable_parallel_tool_use?: boolean, type: 'any' | 'auto' }
+    | { type: 'none' }
 
 export interface MessageStopEvent {
   type: 'message_stop'
