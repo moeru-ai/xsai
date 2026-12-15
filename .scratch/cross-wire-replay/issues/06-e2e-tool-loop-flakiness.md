@@ -1,4 +1,4 @@
-# Manual tool loop e2e fails more often after the reasoning metadata change
+# Local Ollama e2e cases fail often in CI
 
 Parent: ../map.md
 Type: research
@@ -7,19 +7,28 @@ Status: open
 
 ## Observation
 
-The e2e case "continues a manual tool loop with the finish message" runs against local Ollama with `qwen3.5:0.8b`.
-On failure, the model answers without the tool result. The request is not rejected.
+The `check` workflow runs `pnpm test:e2e` against local Ollama with `qwen3.5:0.8b` and a 120-second test timeout.
+Of the last 93 finished `check` runs (2026-10-07 to 2026-12-15), 40 failed. 37 of these failed in `pnpm test:e2e`, 1 in `pnpm test`, and 1 in `pnpm build`.
 
-Three local runs of the case on each of the three wires:
+Failure rate by month: October 8 of 27, November 15 of 30, December 17 of 36.
 
-| Revision | Passed |
+Failed e2e cases in those 37 runs:
+
+| Case | Failures |
 | --- | --- |
-| `main` before #365 | 9 of 9 |
-| #365 (`f58c6334`) | 6 of 9: Messages failed twice, Responses once |
+| Messages: continues a manual tool loop | 17 |
+| Responses: continues a manual tool loop | 12 |
+| Chat: continues a manual tool loop | 7 |
+| Chat: streams a response | 7 |
+| Responses: streams a response | 4 |
+| Messages: streams a response | 4 |
+| decide: Chat Completions model | 2 |
 
-CI on #363 also had a Chat timeout, and CI on #365 had a Messages failure.
+Causes: 22 test timeouts at 120 seconds, and about 30 tool loop answers that do not contain the tool result. No request was rejected by Ollama.
+
+A local run of the tool loop case 3 times per wire passed 9 of 9 on `main` and 6 of 9 on #365. The sample is too small to show that #365 changed the rate.
 
 ## Questions
 
-- Which part of the replayed request changed between the two revisions for each wire?
-- Does the small model need the replayed reasoning to use the tool result, or is the case too sensitive for a 0.8B model?
+- Is the tool loop assertion (the answer must contain the exact tool result) too strict for a 0.8B model?
+- Does the CI runner need a longer timeout, a smaller `maxOutputTokens`, or thinking turned off, to stop the timeouts?
