@@ -94,7 +94,7 @@ Details of the hooks are in [Control the tool loop](/text/tools#control-the-loop
 | --- | --- |
 | `user` | A string, or an array of `text`, `image`, `file`, and `tool-result` Parts. |
 | `assistant` | A string, or an array of `text`, `reasoning`, `refusal`, `tool-call`, and `provider` Parts. |
-| `system`, `developer` | A string, or an array of `text` Parts. |
+| `system` | A string, or an array of `text` Parts. |
 
 An assistant message can also have `providerMetadata` and `source`.
 `source` is the request URL of the step that produced the message.

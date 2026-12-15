@@ -200,7 +200,6 @@ export const normalizeInput = (options: LanguageModelOptions, source: string): N
             messages.push(assistant)
         }
         break
-      case 'developer':
       case 'system':
         // Only leading messages can move: moving a later one would change the cached prefix.
         if (messages.length === 0)
