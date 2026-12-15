@@ -69,7 +69,7 @@ Fields that have no shared meaning go into `providerOptions`, under the namespac
 
 | Namespace | Fields |
 | --- | --- |
-| `responses` | `frequencyPenalty`, `presencePenalty`, `include`, `store`, and provider tools. |
+| `responses` | `frequencyPenalty`, `presencePenalty`, `include`, `instructions`, `store`, and provider tools. |
 | `chat` | `frequencyPenalty`, `presencePenalty`, `seed`, `topK`. |
 | `messages` | `betas`, `cacheControl`, `mcpServers`, `thinking`, and provider tools. |
 
@@ -92,6 +92,7 @@ Support by an adapter does not mean that every compatible endpoint accepts every
 ## Adapter differences
 
 Responses sets `store` to `false` unless you change it.
+`providerOptions.responses.instructions` goes into the top-level Responses `instructions` field. A `system` message stays in `input`.
 Responses has no stop sequences, so it throws `invalid-input` before the request when `stopSequences` is not empty.
 
 Chat Completions tool messages accept only text.
@@ -118,7 +119,7 @@ The endpoint caches the prompt prefix through the last cacheable part.
 Cache control leaves thinking, effort, and output format unchanged.
 See [Anthropic automatic caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#automatic-caching).
 
-To place a breakpoint yourself, set `providerMetadata.messages.cacheControl` on a `text` Part. `instructions` is a plain string, so use a leading `system` message to mark a system prompt. This combines with the request-level field, which is useful when a prompt ends in content that changes on every request.
+To place a breakpoint yourself, set `providerMetadata.messages.cacheControl` on a `text` Part, such as one in a leading `system` message. This combines with the request-level field, which is useful when a prompt ends in content that changes on every request.
 
 A `system` message at the start of `input` goes into the top-level `system` field. A later one stays in place as a mid-conversation system message, which keeps the cached prefix. Not every model accepts these, and Anthropic's rules for where they can go apply. To clear one after a turn, set `providerMetadata.messages.clearAt` to `'next_user_message'` and add its beta to `betas`.
 

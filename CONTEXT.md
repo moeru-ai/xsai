@@ -9,7 +9,7 @@ A package that adapts one provider *wire protocol* — `text-chat` (Chat Complet
 _Avoid_: provider, API client
 
 **Language model**:
-The `LanguageModel` function every wire adapter satisfies: `(options) => Promise<ReadableStream<TextEvent>>`. Its required `LanguageModelOptions` object carries input, instructions, tools, and wire options. The universal seam callers program against.
+The `LanguageModel` function every wire adapter satisfies: `(options) => Promise<ReadableStream<TextEvent>>`. Its required `LanguageModelOptions` object carries input, tools, and wire options. The universal seam callers program against.
 _Avoid_: model instance, provider object
 
 **Part**:

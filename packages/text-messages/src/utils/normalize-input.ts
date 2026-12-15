@@ -182,16 +182,13 @@ const systemText = (content: readonly SystemMessageContent[] | string): TextBloc
   : content.map(normalizeInputTextPart)
 
 /** @internal */
-export const normalizeInput = (options: LanguageModelOptions, source: string): NormalizedInput => {
+export const normalizeInput = (input: LanguageModelOptions['input'], source: string): NormalizedInput => {
   const system: TextBlock[] = []
   const messages: InputMessage[] = []
 
-  if (options.instructions != null)
-    system.push({ text: options.instructions, type: 'text' })
-
-  for (const message of typeof options.input === 'string'
-    ? [{ content: options.input, role: 'user' as const }]
-    : options.input) {
+  for (const message of typeof input === 'string'
+    ? [{ content: input, role: 'user' as const }]
+    : input) {
     switch (message.role) {
       case 'assistant':
         {

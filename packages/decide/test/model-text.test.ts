@@ -1,4 +1,4 @@
-import type { LanguageModel, LanguageModelOptions, TextEvent } from '@xsai/text'
+import type { LanguageModel, LanguageModelOptions, Message, TextEvent } from '@xsai/text'
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -15,9 +15,11 @@ const stream = (events: TextEvent[]): ReadableStream<TextEvent> => new ReadableS
 describe('toDecisionModel', () => {
   it('answers all questions with one structured-output call and preserves fractional scores and usage', async () => {
     const model = vi.fn<LanguageModel>((options: LanguageModelOptions) => {
-      expect(typeof options.input === 'string' ? options.input : options.input[0]?.content).toBe('{"text":"hello"}')
-      expect(options.instructions).toContain('P(true)')
-      expect(options.instructions).toContain('Which team?')
+      const [system, user] = options.input as Message[]
+      expect(system).toMatchObject({ role: 'system' })
+      expect(system?.content).toContain('P(true)')
+      expect(system?.content).toContain('Which team?')
+      expect(user).toEqual({ content: '{"text":"hello"}', role: 'user' })
       expect(options.outputFormat).toMatchObject({
         additionalProperties: false,
         properties: {

@@ -12,8 +12,10 @@ declare const model: LanguageModel
 import { generateText } from '@xsai/text'
 
 const result = await generateText(model, {
-  input: 'Name three uses for a paperclip.',
-  instructions: 'Answer in one short sentence per item.',
+  input: [
+    { content: 'Answer in one short sentence per item.', role: 'system' },
+    { content: 'Name three uses for a paperclip.', role: 'user' },
+  ],
   maxOutputTokens: 200,
   temperature: 0.2,
 })
@@ -22,7 +24,7 @@ console.log(result.text)
 ```
 
 `input` is a string or a list of [messages](/text/messages).
-`instructions` sets the system prompt.
+A leading `system` message sets the system prompt.
 xsAI sets no defaults for `temperature`, `topP`, or `maxOutputTokens`, so the service applies its own when you omit them.
 The full list of options is in the [text API reference](/text/api#options).
 

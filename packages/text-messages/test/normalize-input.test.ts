@@ -6,18 +6,14 @@ import { normalizeInput as normalizeWireInput } from '../src/utils/normalize-inp
 const normalizeInput = (input: Parameters<typeof normalizeWireInput>[0]) => normalizeWireInput(input, 'https://example.com/v1/messages')
 
 describe('normalize input', () => {
-  it('hoists instructions and leading system messages into the system param', () => {
-    expect(normalizeInput({
-      input: [
-        { content: 'be brief', role: 'system' },
-        { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
-        { content: 'hi', role: 'user' },
-      ],
-      instructions: 'instructions',
-    })).toEqual({
+  it('hoists leading system messages into the system param', () => {
+    expect(normalizeInput([
+      { content: 'be brief', role: 'system' },
+      { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
+      { content: 'hi', role: 'user' },
+    ])).toEqual({
       messages: [{ content: [{ text: 'hi', type: 'text' }], role: 'user' }],
       system: [
-        { text: 'instructions', type: 'text' },
         { text: 'be brief', type: 'text' },
         { text: 'dev note', type: 'text' },
       ],
@@ -25,13 +21,11 @@ describe('normalize input', () => {
   })
 
   it('keeps later system messages in place', () => {
-    expect(normalizeInput({
-      input: [
-        { content: 'hi', role: 'user' },
-        { content: 'terse', providerMetadata: { messages: { clearAt: 'next_user_message' } }, role: 'system' },
-        { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
-      ],
-    })).toEqual({
+    expect(normalizeInput([
+      { content: 'hi', role: 'user' },
+      { content: 'terse', providerMetadata: { messages: { clearAt: 'next_user_message' } }, role: 'system' },
+      { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
+    ])).toEqual({
       messages: [
         { content: [{ text: 'hi', type: 'text' }], role: 'user' },
         { clear_at: 'next_user_message', content: [{ text: 'terse', type: 'text' }], role: 'system' },
@@ -42,36 +36,32 @@ describe('normalize input', () => {
 
   it('places cache breakpoints on text parts', () => {
     const cacheControl = { type: 'ephemeral' } as const
-    expect(normalizeInput({
-      input: [
-        { content: [{ providerMetadata: { messages: { cacheControl } }, text: 'stable', type: 'text' }], role: 'system' },
-        { content: [{ providerMetadata: { messages: { cacheControl } }, text: 'hi', type: 'text' }], role: 'user' },
-      ],
-    })).toEqual({
+    expect(normalizeInput([
+      { content: [{ providerMetadata: { messages: { cacheControl } }, text: 'stable', type: 'text' }], role: 'system' },
+      { content: [{ providerMetadata: { messages: { cacheControl } }, text: 'hi', type: 'text' }], role: 'user' },
+    ])).toEqual({
       messages: [{ content: [{ cache_control: cacheControl, text: 'hi', type: 'text' }], role: 'user' }],
       system: [{ cache_control: cacheControl, text: 'stable', type: 'text' }],
     })
   })
 
   it('maps tool calls and results to tool_use/tool_result blocks', () => {
-    expect(normalizeInput({
-      input: [
-        { content: 'weather?', role: 'user' },
-        {
-          content: [{
-            arguments: '{"city":"Taipei"}',
-            callId: 'toolu_1',
-            name: 'weather',
-            type: 'tool-call',
-          }],
-          role: 'assistant',
-        },
-        {
-          content: [{ callId: 'toolu_1', isError: true, output: 'boom', type: 'tool-result' }],
-          role: 'user',
-        },
-      ],
-    })).toEqual({
+    expect(normalizeInput([
+      { content: 'weather?', role: 'user' },
+      {
+        content: [{
+          arguments: '{"city":"Taipei"}',
+          callId: 'toolu_1',
+          name: 'weather',
+          type: 'tool-call',
+        }],
+        role: 'assistant',
+      },
+      {
+        content: [{ callId: 'toolu_1', isError: true, output: 'boom', type: 'tool-result' }],
+        role: 'user',
+      },
+    ])).toEqual({
       messages: [
         { content: [{ text: 'weather?', type: 'text' }], role: 'user' },
         {
@@ -108,7 +98,7 @@ describe('normalize input', () => {
       { text: 'Done', type: 'text' as const },
     ]
 
-    expect(normalizeInput({ input: [{ content, role: 'assistant', source: 'https://example.com/v1/messages' }] })).toEqual({
+    expect(normalizeInput([{ content, role: 'assistant', source: 'https://example.com/v1/messages' }])).toEqual({
       messages: [{
         content: [
           { signature: 'sig_1', thinking: 'Think', type: 'thinking' },
@@ -119,22 +109,20 @@ describe('normalize input', () => {
         role: 'assistant',
       }],
     })
-    expect(normalizeInput({ input: [{ content, role: 'assistant', source: 'https://example.com/v1/responses' }] })).toEqual({
+    expect(normalizeInput([{ content, role: 'assistant', source: 'https://example.com/v1/responses' }])).toEqual({
       messages: [{ content: [{ text: 'Done', type: 'text' }], role: 'assistant' }],
     })
   })
 
   it('maps image parts to url or base64 sources', () => {
-    expect(normalizeInput({
-      input: [{
-        content: [
-          { data: 'https://example.com/cat.png', type: 'image' },
-          { data: 'data:image/png;base64,aGVsbG8=', type: 'image' },
-          { data: 'data:image/png;charset=utf-8;name=cat.png;base64,aGVs\nbG8=', type: 'image' },
-        ],
-        role: 'user',
-      }],
-    })).toEqual({
+    expect(normalizeInput([{
+      content: [
+        { data: 'https://example.com/cat.png', type: 'image' },
+        { data: 'data:image/png;base64,aGVsbG8=', type: 'image' },
+        { data: 'data:image/png;charset=utf-8;name=cat.png;base64,aGVs\nbG8=', type: 'image' },
+      ],
+      role: 'user',
+    }])).toEqual({
       messages: [{
         content: [
           { source: { type: 'url', url: 'https://example.com/cat.png' }, type: 'image' },
@@ -147,34 +135,28 @@ describe('normalize input', () => {
   })
 
   it('replays refusal parts as text blocks', () => {
-    expect(normalizeInput({
-      input: [{ content: [{ refusal: 'I cannot help', type: 'refusal' }], role: 'assistant' }],
-    })).toEqual({
+    expect(normalizeInput([{ content: [{ refusal: 'I cannot help', type: 'refusal' }], role: 'assistant' }])).toEqual({
       messages: [{ content: [{ text: 'I cannot help', type: 'text' }], role: 'assistant' }],
     })
   })
 
   it('drops empty refusal parts', () => {
-    expect(normalizeInput({
-      input: [{ content: [{ refusal: '', type: 'refusal' }, { text: 'ok', type: 'text' }], role: 'assistant' }],
-    })).toEqual({
+    expect(normalizeInput([{ content: [{ refusal: '', type: 'refusal' }, { text: 'ok', type: 'text' }], role: 'assistant' }])).toEqual({
       messages: [{ content: [{ text: 'ok', type: 'text' }], role: 'assistant' }],
     })
   })
 
   it('maps text/plain data URLs and non-http text to text documents', () => {
-    expect(normalizeInput({
-      input: [{
-        content: [
-          { data: 'data:text/plain;base64,aMOpbGxv', type: 'file' },
-          { data: 'data:text/plain;charset=utf-8;base64,aGk=', type: 'file' },
-          { data: 'note: buy milk', type: 'file' },
-          { data: 'data:text/plain,hello%20world', type: 'file' },
-          { data: 'https://example.com/doc.pdf', type: 'file' },
-        ],
-        role: 'user',
-      }],
-    })).toEqual({
+    expect(normalizeInput([{
+      content: [
+        { data: 'data:text/plain;base64,aMOpbGxv', type: 'file' },
+        { data: 'data:text/plain;charset=utf-8;base64,aGk=', type: 'file' },
+        { data: 'note: buy milk', type: 'file' },
+        { data: 'data:text/plain,hello%20world', type: 'file' },
+        { data: 'https://example.com/doc.pdf', type: 'file' },
+      ],
+      role: 'user',
+    }])).toEqual({
       messages: [{
         content: [
           { source: { data: 'héllo', media_type: 'text/plain', type: 'text' }, type: 'document' },
@@ -192,9 +174,7 @@ describe('normalize input', () => {
     'data:text/plain;charset=windows-1252;base64,aOlsbG8=',
     'data:text/plain;name=note.txt; CHARSET=windows-1252;foo=bar;base64,aOls\nbG8=',
   ])('decodes text documents using the charset in %s', (data) => {
-    expect(normalizeInput({
-      input: [{ content: [{ data, type: 'file' }], role: 'user' }],
-    })).toEqual({
+    expect(normalizeInput([{ content: [{ data, type: 'file' }], role: 'user' }])).toEqual({
       messages: [{
         content: [{ source: { data: 'héllo', media_type: 'text/plain', type: 'text' }, type: 'document' }],
         role: 'user',
@@ -203,15 +183,13 @@ describe('normalize input', () => {
   })
 
   it('preserves PDF data URLs as base64 documents with or without parameters', () => {
-    expect(normalizeInput({
-      input: [{
-        content: [
-          { data: 'data:application/pdf;base64,JVBERi0xLjc=', type: 'file' },
-          { data: 'data:application/pdf;name=doc.pdf;charset=utf-8;base64,JVBERi0xLjc=', type: 'file' },
-        ],
-        role: 'user',
-      }],
-    })).toEqual({
+    expect(normalizeInput([{
+      content: [
+        { data: 'data:application/pdf;base64,JVBERi0xLjc=', type: 'file' },
+        { data: 'data:application/pdf;name=doc.pdf;charset=utf-8;base64,JVBERi0xLjc=', type: 'file' },
+      ],
+      role: 'user',
+    }])).toEqual({
       messages: [{
         content: [
           { source: { data: 'JVBERi0xLjc=', media_type: 'application/pdf', type: 'base64' }, type: 'document' },
@@ -223,16 +201,14 @@ describe('normalize input', () => {
   })
 
   it('maps file filename to document title', () => {
-    expect(normalizeInput({
-      input: [{
-        content: [
-          { data: 'data:application/pdf;base64,JVBERi0xLjc=', filename: 'report.pdf', type: 'file' },
-          { data: 'https://example.com/doc.pdf', filename: 'doc.pdf', type: 'file' },
-          { data: 'plain text', filename: 'notes.txt', type: 'file' },
-        ],
-        role: 'user',
-      }],
-    })).toEqual({
+    expect(normalizeInput([{
+      content: [
+        { data: 'data:application/pdf;base64,JVBERi0xLjc=', filename: 'report.pdf', type: 'file' },
+        { data: 'https://example.com/doc.pdf', filename: 'doc.pdf', type: 'file' },
+        { data: 'plain text', filename: 'notes.txt', type: 'file' },
+      ],
+      role: 'user',
+    }])).toEqual({
       messages: [{
         content: [
           { source: { data: 'JVBERi0xLjc=', media_type: 'application/pdf', type: 'base64' }, title: 'report.pdf', type: 'document' },
@@ -245,9 +221,7 @@ describe('normalize input', () => {
   })
 
   it('rejects non-PDF document data with an invalid-input error', () => {
-    const call = () => normalizeInput({
-      input: [{ content: [{ data: 'data:image/png;base64,aGVsbG8=', type: 'file' }], role: 'user' }],
-    })
+    const call = () => normalizeInput([{ content: [{ data: 'data:image/png;base64,aGVsbG8=', type: 'file' }], role: 'user' }])
 
     expect(call).toThrow(XSAIError)
     expect(call).toThrow(expect.objectContaining({

@@ -15,7 +15,6 @@ export interface LanguageModelOptions {
   headers?: Record<string, string | undefined>
   includeRawEvents?: boolean
   input: Message[] | string
-  instructions?: string
   maxOutputTokens?: number
   /** Strict structured-output schema. */
   outputFormat?: UnresolvedSchema

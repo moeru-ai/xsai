@@ -7,6 +7,22 @@ import { captureRequests } from '../../text/test/test-utils'
 import { responses } from '../src'
 
 describe('responses options', () => {
+  it('sends providerOptions.responses.instructions as top-level instructions', async () => {
+    const { bodies, fetch } = captureRequests()
+    const model = responses({ baseURL: 'https://x/', fetch, model: 'm' })
+    const stream = await model({
+      input: [{ content: 'be brief', role: 'system' }, { content: 'hi', role: 'user' }],
+      providerOptions: { responses: { instructions: 'answer in French' } },
+    })
+    await stream.cancel()
+
+    expect(bodies[0].instructions).toBe('answer in French')
+    expect(bodies[0].input).toEqual([
+      { content: 'be brief', role: 'system', type: 'message' },
+      { content: 'hi', role: 'user', type: 'message' },
+    ])
+  })
+
   it.each([
     'data:audio/mpeg;base64,AP+A',
     'data:audio/wav;base64,AP+A',

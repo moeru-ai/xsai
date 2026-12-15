@@ -1,6 +1,7 @@
 export interface ResponsesProviderOptions {
   frequencyPenalty?: number
   include?: readonly string[]
+  instructions?: string
   presencePenalty?: number
   /** @default `false` */
   store?: boolean

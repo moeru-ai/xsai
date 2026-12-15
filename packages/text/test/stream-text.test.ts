@@ -587,7 +587,7 @@ describe('streamText', () => {
     })
   })
 
-  it('gives prepareStep the original model, instructions, and tools on each step', async () => {
+  it('gives prepareStep the original model and tools on each step', async () => {
     const weather = tool({ execute: () => 'sunny', inputSchema: { type: 'object' }, name: 'weather' })
     const model: LanguageModel = () => eventStream({
       message: { content: 'paused', role: 'assistant' },
@@ -604,11 +604,10 @@ describe('streamText', () => {
 
     await readEvents(streamText(model, {
       input: 'hi',
-      instructions: 'default',
       prepareStep: (options) => {
         seen.push(options)
         return options.stepNumber === 0
-          ? { instructions: 'prepared', tools: [] }
+          ? { tools: [] }
           : { model: other }
       },
       tools: [weather],
@@ -616,7 +615,6 @@ describe('streamText', () => {
 
     expect(seen).toHaveLength(2)
     for (const options of seen) {
-      expect(options.instructions).toBe('default')
       expect(options.model).toBe(model)
       expect(options.tools).toEqual([weather])
     }
@@ -624,38 +622,38 @@ describe('streamText', () => {
 
   it('uses the prepared model for each step and falls back to the original model', async () => {
     const firstModel: LanguageModel = options => eventStream({
-      message: { content: `first: ${options.instructions}`, role: 'assistant' },
+      message: { content: `first: ${options.temperature}`, role: 'assistant' },
       reason: 'pause_turn',
       status: 'completed',
       type: 'step.end',
     })
     const secondModel: LanguageModel = options => eventStream({
-      message: { content: `second: ${options.instructions}`, role: 'assistant' },
+      message: { content: `second: ${options.temperature}`, role: 'assistant' },
       reason: 'pause_turn',
       status: 'completed',
       type: 'step.end',
     })
     const originalModel: LanguageModel = options => eventStream({
-      message: { content: `original: ${options.instructions}`, role: 'assistant' },
+      message: { content: `original: ${options.temperature}`, role: 'assistant' },
       status: 'completed',
       type: 'step.end',
     })
 
     const events = await readEvents(streamText(originalModel, {
       input: 'hi',
-      instructions: 'default',
       prepareStep: async ({ stepNumber }) => {
         if (stepNumber === 0)
-          return { instructions: 'prepared', model: firstModel }
+          return { model: firstModel, temperature: 0.5 }
         if (stepNumber === 1)
           return { model: secondModel }
       },
+      temperature: 1,
     }))
 
     expect(events).toEqual([
-      { message: { content: 'first: prepared', role: 'assistant' }, reason: 'pause_turn', status: 'completed', type: 'step.end' },
-      { message: { content: 'second: default', role: 'assistant' }, reason: 'pause_turn', status: 'completed', type: 'step.end' },
-      { message: { content: 'original: default', role: 'assistant' }, status: 'completed', type: 'step.end' },
+      { message: { content: 'first: 0.5', role: 'assistant' }, reason: 'pause_turn', status: 'completed', type: 'step.end' },
+      { message: { content: 'second: 1', role: 'assistant' }, reason: 'pause_turn', status: 'completed', type: 'step.end' },
+      { message: { content: 'original: 1', role: 'assistant' }, status: 'completed', type: 'step.end' },
     ])
   })
 

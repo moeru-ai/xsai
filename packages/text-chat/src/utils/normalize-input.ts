@@ -209,15 +209,12 @@ const normalizeUserMessage = (message: UserMessage, messages: ChatMessage[]): vo
 }
 
 /** @internal */
-export const normalizeInput = (options: LanguageModelOptions, source: string): ChatMessage[] => {
+export const normalizeInput = (input: LanguageModelOptions['input'], source: string): ChatMessage[] => {
   const messages: ChatMessage[] = []
 
-  if (options.instructions != null)
-    messages.push({ content: options.instructions, role: 'system' })
-
-  for (const message of typeof options.input === 'string'
-    ? [{ content: options.input, role: 'user' as const }]
-    : options.input) {
+  for (const message of typeof input === 'string'
+    ? [{ content: input, role: 'user' as const }]
+    : input) {
     switch (message.role) {
       case 'assistant':
         {

@@ -17,8 +17,10 @@ export const toDecisionModel = (model: LanguageModel, options: ToDecisionModelOp
     : { maximum: question.type === 'score' ? question.levels.length - 1 : 1, minimum: 0, type: 'number' }]))
   const result = await collect(await model({
     ...options,
-    input: toText(modelOptions.input),
-    instructions: `Answer every question using the supplied input. For choice questions, return the selected value. For score questions, return a numeric rating from 0 to levels.length - 1, allowing fractions. For boolean questions, estimate P(true) between 0 and 1. Return only the JSON object required by the output schema.\nQuestions:\n${JSON.stringify(modelOptions.questions)}`,
+    input: [
+      { content: `Answer every question using the supplied input. For choice questions, return the selected value. For score questions, return a numeric rating from 0 to levels.length - 1, allowing fractions. For boolean questions, estimate P(true) between 0 and 1. Return only the JSON object required by the output schema.\nQuestions:\n${JSON.stringify(modelOptions.questions)}`, role: 'system' },
+      { content: toText(modelOptions.input), role: 'user' },
+    ],
     outputFormat: { additionalProperties: false, properties, required: questions.map(([id]) => id), type: 'object' },
     signal: modelOptions.signal,
   }))

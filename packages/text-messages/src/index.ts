@@ -30,7 +30,7 @@ const ANTHROPIC_VERSION = '2023-06-01'
 
 export const messages = (options: HttpOptions): LanguageModel => async (modelOptions) => {
   const source = requestURL(options.path ?? 'messages', options.baseURL).toString()
-  const { messages: inputMessages, system } = normalizeInput(modelOptions, source)
+  const { messages: inputMessages, system } = normalizeInput(modelOptions.input, source)
   const maxTokens = modelOptions.maxOutputTokens
   const outputFormat = normalizeFormat(modelOptions.outputFormat)
   const providerOptions = modelOptions.providerOptions?.messages
