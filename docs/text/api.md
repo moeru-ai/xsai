@@ -102,7 +102,7 @@ Adapters set it on the `step.end` message.
 An adapter sends `provider` Parts back only when the message `source` is the same as its own request URL.
 A message without `source` sends no `provider` Parts.
 Opaque reasoning data follows the same rule. It is in `providerMetadata` of the `reasoning` Part: `responses.encryptedContent` and `responses.itemId`, `messages.signature` and `messages.redactedData`, and `chat.reasoning_details`.
-Reasoning `text` and `summary` are portable. Chat sends them from any source as `reasoning_content`. Messages and Responses send reasoning only with its opaque data from the same source, because they have no unsigned reasoning field.
+Reasoning `text` and `summary` are portable. Chat sends them from any source as `reasoning_content`. Messages and Responses send reasoning only to the same source, as that endpoint returned it, because their reasoning fields carry provider data.
 To reuse a message on a compatible endpoint, set its `source` to that endpoint's request URL.
 `MessageProviderMetadata` and `PartProviderMetadata` are interfaces that adapters extend.
 

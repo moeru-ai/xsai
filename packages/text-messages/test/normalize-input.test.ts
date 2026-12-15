@@ -97,7 +97,7 @@ describe('normalize input', () => {
     })
   })
 
-  it('replays same-source signed and redacted reasoning only', () => {
+  it('replays same-source reasoning as it came and skips other sources', () => {
     const content = [
       {
         content: [{ text: 'Think', type: 'text' as const }, { text: 'summary text', type: 'summary' as const }],
@@ -114,6 +114,7 @@ describe('normalize input', () => {
         content: [
           { signature: 'sig_1', thinking: 'Think', type: 'thinking' },
           { data: 'redacted-data', type: 'redacted_thinking' },
+          { thinking: 'unsigned', type: 'thinking' },
           { text: 'Done', type: 'text' },
         ],
         role: 'assistant',

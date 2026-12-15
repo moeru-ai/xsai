@@ -145,7 +145,7 @@ describe('normalize input', () => {
       input: [{
         content: [
           {
-            content: [{ text: 'Plan. ', type: 'summary' }, { text: 'Think', type: 'text' }],
+            content: [{ text: 'Plan.', type: 'summary' }, { text: 'Think', type: 'text' }],
             providerMetadata: { chat: { reasoning_details: [{ text: 'Think', type: 'reasoning.text' }], reasoning_field: 'reasoning' } },
             type: 'reasoning',
           },
@@ -156,9 +156,28 @@ describe('normalize input', () => {
       }],
     }, source)).toEqual([{
       content: 'Done',
-      reasoning_content: 'Plan. Think',
+      reasoning_content: 'Plan.\n\nThink',
       role: 'assistant',
     }])
+  })
+
+  it('joins reasoning content with blank lines and sends no empty reasoning', () => {
+    expect(normalizeInput({
+      input: [{
+        content: [
+          { content: [{ text: 'First.', type: 'summary' }, { text: 'Second.', type: 'summary' }], type: 'reasoning' },
+          { content: [], providerMetadata: { messages: { redactedData: 'opaque' } }, type: 'reasoning' },
+          { text: 'Done', type: 'text' },
+        ],
+        role: 'assistant',
+      }, {
+        content: [{ content: [], type: 'reasoning' }, { text: 'Again', type: 'text' }],
+        role: 'assistant',
+      }],
+    }, source)).toEqual([
+      { content: 'Done', reasoning_content: 'First.\n\nSecond.', role: 'assistant' },
+      { content: 'Again', role: 'assistant' },
+    ])
   })
 
   it('replays reasoning under the captured field name', () => {

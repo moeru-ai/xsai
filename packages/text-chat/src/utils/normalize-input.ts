@@ -72,7 +72,7 @@ const normalizeToolResultPart = (part: ToolResultPart, images: ChatContentPart[]
 }
 
 const reasoningText = (part: ReasoningPart): string =>
-  part.content.map(content => content.text).join('')
+  part.content.map(content => content.text).filter(text => text !== '').join('\n\n')
 
 const normalizeToolCallPart = (part: ToolCallPart): NonNullable<ChatMessage['tool_calls']>[number] => ({
   function: {
@@ -87,11 +87,8 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): C
   if (typeof message.content === 'string')
     return { content: message.content, role: 'assistant' }
 
-  const replay = message.source === source
   const content: ChatContentPart[] = []
-  const reasoning: string[] = []
-  const reasoningDetails: NonNullable<ChatMessage['reasoning_details']> = []
-  let reasoningField: 'reasoning' | 'reasoning_content' = 'reasoning_content'
+  const reasoningParts: ReasoningPart[] = []
   const refusal: string[] = []
   const toolCalls: NonNullable<ChatMessage['tool_calls']> = []
 
@@ -100,11 +97,7 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): C
       case 'provider':
         break
       case 'reasoning':
-        reasoning.push(reasoningText(part))
-        if (replay) {
-          reasoningDetails.push(...part.providerMetadata?.chat?.reasoning_details ?? [])
-          reasoningField = part.providerMetadata?.chat?.reasoning_field ?? reasoningField
-        }
+        reasoningParts.push(part)
         break
       case 'refusal':
         refusal.push(part.refusal)
@@ -117,6 +110,15 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): C
         break
     }
   }
+
+  const reasoning = reasoningParts.map(reasoningText).filter(text => text !== '')
+  // Text and summary are portable. Details and the field name belong to the source.
+  const replayed = message.source === source ? reasoningParts : []
+  const reasoningDetails = replayed.flatMap(part => part.providerMetadata?.chat?.reasoning_details ?? [])
+  const reasoningField = replayed.reduce<'reasoning' | 'reasoning_content'>(
+    (field, part) => part.providerMetadata?.chat?.reasoning_field ?? field,
+    'reasoning_content',
+  )
 
   if (content.length === 0 && reasoning.length === 0 && refusal.length === 0 && toolCalls.length === 0)
     return undefined

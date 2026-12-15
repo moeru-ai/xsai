@@ -99,7 +99,7 @@ const normalizeReasoningPart = (item: Extract<Responses.ItemField, { type: 'reas
     content: reasoningContent,
     providerMetadata: { responses: {
       ...(item.encrypted_content == null ? {} : { encryptedContent: item.encrypted_content }),
-      itemId: item.id,
+      ...(item.id == null ? {} : { itemId: item.id }),
     } },
     type: 'reasoning',
   }

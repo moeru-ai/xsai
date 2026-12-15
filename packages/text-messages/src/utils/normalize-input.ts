@@ -104,18 +104,19 @@ const normalizeToolResultPart = (part: ToolResultPart): ToolResultBlock => ({
   type: 'tool_result',
 })
 
+// Only called for the same source, so thinking goes back as that endpoint sent it, signed or not.
 const normalizeReasoningPart = (part: ReasoningPart): ContentBlock[] => {
   const metadata = part.providerMetadata?.messages
   if (metadata?.redactedData != null)
     return [{ data: metadata.redactedData, type: 'redacted_thinking' }]
-  if (metadata?.signature == null)
-    return []
 
   const thinking = part.content
     .filter(content => content.type === 'text')
     .map(content => content.text)
     .join('')
-  return [{ signature: metadata.signature, thinking, type: 'thinking' }]
+  if (thinking === '' && metadata?.signature == null)
+    return []
+  return [{ ...(metadata?.signature == null ? {} : { signature: metadata.signature }), thinking, type: 'thinking' }]
 }
 
 const normalizeToolCallPart = (part: ToolCallPart): ToolUseBlock => ({
