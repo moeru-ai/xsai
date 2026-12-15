@@ -59,7 +59,7 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
   private readonly reasoningDetails: ChatReasoningDetail[] = []
   private reasoningField?: 'reasoning' | 'reasoning_content'
 
-  constructor(includeRawEvents = false) {
+  constructor(source: string, includeRawEvents = false) {
     super((chunk, builder) => {
       if (chunk.error != null) {
         builder.fail(new XSAIError('model-error', chunk.error.message, {
@@ -85,7 +85,7 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
           builder.done(finish.status, finish.reason)
         }
       }
-    }, includeRawEvents)
+    }, source, includeRawEvents)
   }
 
   private endReasoning(builder: EventBuilder): void {

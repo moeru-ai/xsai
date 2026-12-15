@@ -35,7 +35,6 @@ export interface ImagePart {
 }
 
 export interface ProviderPart {
-  source: string
   type: 'provider'
   value: unknown
 }

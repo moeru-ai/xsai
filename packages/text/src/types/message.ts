@@ -6,6 +6,7 @@ export interface AssistantMessage {
   id?: string
   providerMetadata?: MessageProviderMetadata
   role: 'assistant'
+  source?: string
 }
 
 export type AssistantMessageContent = ProviderPart | ReasoningPart | RefusalPart | TextPart | ToolCallPart

@@ -94,7 +94,12 @@ Details of the hooks are in [Control the tool loop](/text/tools#control-the-loop
 | `assistant` | A string, or an array of `text`, `reasoning`, `refusal`, `tool-call`, and `provider` Parts. |
 | `system`, `developer` | A string, or an array of `text` Parts. |
 
-An assistant message can also have an `id` and `providerMetadata`.
+An assistant message can also have an `id`, `providerMetadata`, and `source`.
+`source` is the request URL of the step that produced the message.
+Adapters set it on the `step.end` message.
+An adapter sends `provider` Parts back only when the message `source` is the same as its own request URL.
+A message without `source` sends no `provider` Parts.
+To reuse a message on a compatible endpoint, set its `source` to that endpoint's request URL.
 `MessageProviderMetadata` and `PartProviderMetadata` are interfaces that adapters extend.
 
 ## Parts
@@ -109,7 +114,7 @@ An assistant message can also have an `id` and `providerMetadata`.
 | `tool-result` | `callId`, `output`, optional `isError`. `output` is a string or an array of `text` and `image` Parts. |
 | `reasoning` | `content`, an array of `{ type, text }` where `type` is `text`, `summary`, `encrypted`, or `redacted`. Optional `id` and `providerMetadata`. |
 | `refusal` | `refusal: string`. |
-| `provider` | `source: string`, `value: unknown`. Holds content that has no shared form. |
+| `provider` | `value: unknown`. Holds content that has no shared form. Sent back only to the message `source`. |
 
 ## Tools
 

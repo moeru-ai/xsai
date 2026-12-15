@@ -41,15 +41,16 @@ describe('manual tool loop', () => {
     }
     expect(urls).toEqual(['https://example.com/v1/responses'])
     expect(step?.message.content).toEqual([
-      { source: 'https://example.com/v1/responses', type: 'provider', value: fileSearch },
+      { type: 'provider', value: fileSearch },
       { providerMetadata: { responses: { citations: [citation] } }, text: 'Deep research cites research.pdf.', type: 'text' },
     ])
     expect(requests[0].include).toEqual(['file_search_call.results'])
 
     await collect(await model({ input: [
-      { content: [{ source: 'https://example.com/v1/messages', type: 'provider', value: foreignUse }], role: 'assistant' },
-      { content: [{ text: 'a', type: 'text' }, { source: 'https://example.com/v1/messages', type: 'provider', value: foreignUse }, { text: 'b', type: 'text' }], role: 'assistant' },
-      { content: [{ source: 'https://other.example/v1/responses', type: 'provider', value: fileSearch }], role: 'assistant' },
+      { content: [{ type: 'provider', value: foreignUse }], role: 'assistant', source: 'https://example.com/v1/messages' },
+      { content: [{ text: 'a', type: 'text' }, { type: 'provider', value: foreignUse }, { text: 'b', type: 'text' }], role: 'assistant', source: 'https://example.com/v1/messages' },
+      { content: [{ type: 'provider', value: fileSearch }], role: 'assistant', source: 'https://other.example/v1/responses' },
+      { content: [{ type: 'provider', value: fileSearch }], role: 'assistant' },
       step!.message,
       { content: 'more', role: 'user' },
     ] }))
@@ -92,7 +93,7 @@ describe('manual tool loop', () => {
 
     expect(urls).toEqual(['https://example.com/v1/responses'])
     const content = [
-      { source: 'https://example.com/v1/responses', type: 'provider', value: search },
+      { type: 'provider', value: search },
       { providerMetadata: { responses: { citations: [citation] } }, text: 'Found', type: 'text' },
     ]
     expect(events.filter(event => event.type === 'content.start')).toEqual([

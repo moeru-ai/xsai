@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 import { MessagesEventStream } from '../src/utils/messages-event-stream'
 
+const wireSource = 'https://example.com/v1/messages'
+
 const readEvents = async (messages: EventSourceMessage[]): Promise<TextEvent[]> => {
   const source = new ReadableStream<EventSourceMessage>({
     start: (controller) => {
@@ -18,7 +20,7 @@ const readEvents = async (messages: EventSourceMessage[]): Promise<TextEvent[]> 
   })
   const stream = source
     .pipeThrough(new EventSourceDataStream())
-    .pipeThrough(new MessagesEventStream('https://example.com/v1/messages'))
+    .pipeThrough(new MessagesEventStream(wireSource))
   const events: TextEvent[] = []
   for await (const event of stream)
     events.push(event)
@@ -115,6 +117,7 @@ describe('messages event stream', () => {
           ],
           id: 'msg_1',
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'tool-calls',
         status: 'completed',
@@ -181,6 +184,7 @@ describe('messages event stream', () => {
           }],
           id: 'msg_1',
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'stop',
         status: 'completed',
@@ -212,7 +216,7 @@ describe('messages event stream', () => {
     ])).resolves.toEqual([
       { type: 'step.start' },
       {
-        message: { content: [], id: 'msg_1', role: 'assistant' },
+        message: { content: [], id: 'msg_1', role: 'assistant', source: wireSource },
         reason: 'refusal',
         status: 'completed',
         type: 'step.end',
@@ -264,10 +268,10 @@ describe('messages event stream', () => {
     expect(events).toEqual([
       { type: 'step.start' },
       { contentType: 'provider', index: 0, type: 'content.start' },
-      { content: { source: 'https://example.com/v1/messages', type: 'provider', value: null }, index: 0, type: 'content.end' },
+      { content: { type: 'provider', value: null }, index: 0, type: 'content.end' },
       {
         error: expect.any(XSAIError) as unknown,
-        message: { content: [{ source: 'https://example.com/v1/messages', type: 'provider', value: null }], role: 'assistant' },
+        message: { content: [{ type: 'provider', value: null }], role: 'assistant', source: wireSource },
         status: 'failed',
         type: 'step.end',
       },

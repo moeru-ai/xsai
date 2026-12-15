@@ -162,7 +162,7 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
       }
       if (item.type === 'reasoning')
         return { parts: [{ content: normalizeReasoningPart(item) }] }
-      return { parts: [{ content: { source, type: 'provider', value: item } }] }
+      return { parts: [{ content: { type: 'provider', value: item } }] }
     }
 
     const onItemAdded = (builder: EventBuilder, item: Responses.ItemField, index: number): void => {
@@ -282,6 +282,6 @@ export class ResponsesEventStream extends WireEventStream<ResponsesEvent> {
         case 'response.refusal.done':
           break
       }
-    }, includeRawEvents)
+    }, source, includeRawEvents)
   }
 }

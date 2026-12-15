@@ -49,13 +49,14 @@ describe('messages provider tools', () => {
     }
     expect(urls).toEqual(['https://example.com/v1/messages'])
     expect(step?.message.content).toEqual([
-      { source: 'https://example.com/v1/messages', type: 'provider', value: fetchUse },
-      { source: 'https://example.com/v1/messages', type: 'provider', value: fetchResult },
+      { type: 'provider', value: fetchUse },
+      { type: 'provider', value: fetchResult },
     ])
 
     await collect(await model({ input: [
-      { content: [{ source: 'https://example.com/v1/responses', type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } }], role: 'assistant' },
-      { content: [{ source: 'https://other.example/v1/messages', type: 'provider', value: fetchUse }], role: 'assistant' },
+      { content: [{ type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } }], role: 'assistant', source: 'https://example.com/v1/responses' },
+      { content: [{ type: 'provider', value: fetchUse }], role: 'assistant', source: 'https://other.example/v1/messages' },
+      { content: [{ type: 'provider', value: fetchUse }], role: 'assistant' },
       step!.message,
       { content: 'more', role: 'user' },
     ], maxOutputTokens: 100 }))
@@ -100,8 +101,8 @@ describe('messages provider tools', () => {
 
     expect(urls).toEqual(['https://example.com/v1/messages'])
     const content = [
-      { source: 'https://example.com/v1/messages', type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { query: 'xsai' }, name: 'web_search', type: 'server_tool_use' } },
-      { source: 'https://example.com/v1/messages', type: 'provider', value: searchResult },
+      { type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { query: 'xsai' }, name: 'web_search', type: 'server_tool_use' } },
+      { type: 'provider', value: searchResult },
       { providerMetadata: { messages: { citations: [citation] } }, text: 'Found', type: 'text' },
     ]
     expect(events.filter(event => event.type === 'content.start')).toEqual([

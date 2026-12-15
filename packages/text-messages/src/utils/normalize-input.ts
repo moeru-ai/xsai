@@ -152,10 +152,10 @@ const normalizeUserPart = (part: UserMessageContent): ContentBlock => {
   }
 }
 
-const normalizeAssistantPart = (part: AssistantMessageContent, source: string): ContentBlock[] => {
+const normalizeAssistantPart = (part: AssistantMessageContent, replay: boolean): ContentBlock[] => {
   switch (part.type) {
     case 'provider':
-      return part.source === source ? [part.value as ContentBlock] : []
+      return replay ? [part.value as ContentBlock] : []
     case 'reasoning':
       return normalizeReasoningPart(part)
     case 'refusal':
@@ -175,9 +175,10 @@ const normalizeUserMessage = (message: UserMessage): InputMessage => ({
 })
 
 const normalizeAssistantMessage = (message: AssistantMessage, source: string): InputMessage | undefined => {
+  const replay = message.source === source
   const content: ContentBlock[] = typeof message.content === 'string'
     ? [{ text: message.content, type: 'text' }]
-    : message.content.flatMap(part => normalizeAssistantPart(part, source))
+    : message.content.flatMap(part => normalizeAssistantPart(part, replay))
   return content.length === 0 ? undefined : { content, role: 'assistant' }
 }
 

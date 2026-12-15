@@ -52,7 +52,6 @@ export interface PartStartInit {
   /** Wire-level part identity, distinct from the tool call id when both exist. */
   id?: string
   name?: string
-  source?: string
 }
 
 interface PartState {
@@ -77,9 +76,9 @@ type TerminalState
     status: Exclude<StepStatus, 'failed'>
   }
 
-const emptyContent = (type: AssistantMessageContent['type'], init?: PartStartInit): AssistantMessageContent => {
+const emptyContent = (type: AssistantMessageContent['type']): AssistantMessageContent => {
   switch (type) {
-    case 'provider': return { source: init?.source ?? '', type, value: null }
+    case 'provider': return { type, value: null }
     case 'reasoning': return { content: [], type }
     case 'refusal': return { refusal: '', type }
     case 'text': return { text: '', type }
@@ -99,7 +98,7 @@ const resolveCallId = (state: PartState): string => {
 }
 
 /** @internal */
-export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSAIError) => void): EventBuilder => {
+export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSAIError) => void, source: string): EventBuilder => {
   const parts: AssistantMessageContent[] = []
   const states = new Map<PartKey, PartState>()
   let terminalEmitted = false
@@ -241,9 +240,11 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
       role: 'assistant' as const,
     }
     const common = {
-      message: message.id == null && messageId != null
-        ? { ...message, id: messageId }
-        : message,
+      message: {
+        ...message,
+        ...(message.id == null && messageId != null ? { id: messageId } : {}),
+        source,
+      },
       model,
       type: 'step.end' as const,
       usage,
@@ -319,7 +320,7 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
         name: init?.name,
       }
       states.set(key, state)
-      parts.push(emptyContent(type, init))
+      parts.push(emptyContent(type))
       emit({ contentType: type, index, type: 'content.start' })
     },
   }
@@ -327,7 +328,7 @@ export const eventBuilder = (emit: (event: TextEvent) => void, fail: (error: XSA
 
 /** Parses wire events and enforces stream termination. @internal */
 export class WireEventStream<W> extends TransformStream<string, TextEvent> {
-  constructor(map: (wire: W, builder: EventBuilder) => void, includeRawEvents = false) {
+  constructor(map: (wire: W, builder: EventBuilder) => void, source: string, includeRawEvents = false) {
     let builder!: EventBuilder
     super({
       flush: () => {
@@ -341,6 +342,7 @@ export class WireEventStream<W> extends TransformStream<string, TextEvent> {
               controller.terminate()
           },
           error => controller.error(error),
+          source,
         )
         controller.enqueue({ type: 'step.start' })
       },

@@ -356,7 +356,7 @@ describe('streamText', () => {
     const execute = vi.fn(() => 'unexpected')
     const model = vi.fn<LanguageModel>(async () => eventStream({
       message: { content: [
-        { source: 'https://example.com/v1/responses', type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } },
+        { type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } },
         { text: 'Found', type: 'text' },
       ], role: 'assistant' },
       status: 'completed',
@@ -378,11 +378,11 @@ describe('streamText', () => {
       toolsByTurn.push(options.tools)
       const number = inputs.length
       const content = [
-        ...(number === 1 ? [] : [{ source: 'https://example.com/v1/messages' as const, type: 'provider' as const, value: { content: [], tool_use_id: `srvtoolu_0${number - 1}`, type: 'web_search_tool_result' } }]),
-        { source: 'https://example.com/v1/messages' as const, type: 'provider' as const, value: { id: `srvtoolu_0${number}`, input: { query: 'xsai' }, name: 'web_search', type: 'server_tool_use' } },
+        ...(number === 1 ? [] : [{ type: 'provider' as const, value: { content: [], tool_use_id: `srvtoolu_0${number - 1}`, type: 'web_search_tool_result' } }]),
+        { type: 'provider' as const, value: { id: `srvtoolu_0${number}`, input: { query: 'xsai' }, name: 'web_search', type: 'server_tool_use' } },
       ]
       return eventStream({
-        message: { content, role: 'assistant' },
+        message: { content, role: 'assistant', source: 'https://example.com/v1/messages' },
         reason: 'pause_turn',
         status: 'completed',
         type: 'step.end',
@@ -395,7 +395,7 @@ describe('streamText', () => {
     expect(inputs).toHaveLength(3)
     expect(inputs[1]).toEqual([
       { content: 'search', role: 'user' },
-      { content: [{ source: 'https://example.com/v1/messages', type: 'provider', value: { id: 'srvtoolu_01', input: { query: 'xsai' }, name: 'web_search', type: 'server_tool_use' } }], role: 'assistant' },
+      { content: [{ type: 'provider', value: { id: 'srvtoolu_01', input: { query: 'xsai' }, name: 'web_search', type: 'server_tool_use' } }], role: 'assistant', source: 'https://example.com/v1/messages' },
     ])
     expect(toolsByTurn).toEqual([[search], [search], [search]])
   })
@@ -503,7 +503,7 @@ describe('streamText', () => {
       return eventStream(inputs.length === 1
         ? {
             message: { content: [
-              { source: 'https://example.com/v1/messages', type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { url: 'https://example.com' }, name: 'web_fetch', type: 'server_tool_use' } },
+              { type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { url: 'https://example.com' }, name: 'web_fetch', type: 'server_tool_use' } },
               { arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' },
             ], role: 'assistant' },
             reason: 'tool-calls',
@@ -534,7 +534,7 @@ describe('streamText', () => {
     expect(inputs[1]).toEqual([
       { content: 'weather', role: 'user' },
       { content: [
-        { source: 'https://example.com/v1/messages', type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { url: 'https://example.com' }, name: 'web_fetch', type: 'server_tool_use' } },
+        { type: 'provider', value: { id: 'srvtoolu_01ABC123', input: { url: 'https://example.com' }, name: 'web_fetch', type: 'server_tool_use' } },
         { arguments: '{}', callId: 'call_1', id: 'call_1', name: 'weather', type: 'tool-call' },
       ], role: 'assistant' },
       { content: [{ callId: 'call_1', output: 'sunny', type: 'tool-result' }], role: 'user' },
