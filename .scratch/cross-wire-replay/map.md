@@ -20,8 +20,8 @@ Recommended order: 01 → 02 → 03. Issues 04 and 05 are independent.
 - Endpoint-specific data is replayed only on a strict URL match. No compatibility declaration: a caller can rewrite `source` on stored messages.
 - Opaque data lives in `providerMetadata.<wire>` on the owning part. No duplicated `ProviderPart`. `ProviderPart.source` is removed.
 - Cross-source or source-less messages send only portable data. Opaque data is skipped, not converted to text.
+- Reasoning `text` and `summary` are portable. Chat sends them from any source in `reasoning_content`. Messages and Responses skip them because they have no unsigned reasoning field.
 
 ## Not yet specified
 
-- Does Chat replay plain reasoning text from another source? (issue 02)
 - Does Responses need item ids under `store: false`? (issue 03)
