@@ -186,9 +186,6 @@ export const normalizeInput = (options: LanguageModelOptions, source: string): N
   const system: TextBlock[] = []
   const messages: InputMessage[] = []
 
-  if (options.instructions != null)
-    system.push({ text: options.instructions, type: 'text' })
-
   for (const message of typeof options.input === 'string'
     ? [{ content: options.input, role: 'user' as const }]
     : options.input) {

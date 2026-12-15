@@ -53,7 +53,7 @@ describe('native adapter errors', () => {
 
   it('ignores native providerOptions when converting a LanguageModel', async () => {
     const languageModel = vi.fn<LanguageModel>((options) => {
-      expect(options.input).toBe('hello')
+      expect(options.input).toContainEqual({ content: 'hello', role: 'user' })
       expect(options.providerOptions).toBeUndefined()
       return new ReadableStream({ start: (controller) => {
         controller.enqueue({ message: { content: '{"yes":0.75}', role: 'assistant' }, status: 'completed', type: 'step.end' })

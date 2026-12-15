@@ -15,16 +15,14 @@ describe('normalize input', () => {
     }, source)).toEqual([{ content: 'more', role: 'user' }])
   })
 
-  it('keeps system messages and prepends instructions as a system message', () => {
+  it('keeps system messages', () => {
     expect(normalizeInput({
       input: [
         { content: 'be brief', role: 'system' },
         { content: 'hi', role: 'user' },
         { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
       ],
-      instructions: 'instructions',
     }, source)).toEqual([
-      { content: 'instructions', role: 'system' },
       { content: 'be brief', role: 'system' },
       { content: 'hi', role: 'user' },
       { content: 'dev note', role: 'system' },

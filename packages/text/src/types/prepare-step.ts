@@ -6,7 +6,7 @@ import type { StepResult } from './step-result'
 
 export type PrepareStep = (options: PrepareStepOptions) => Promisable<PrepareStepResult | undefined>
 
-export interface PrepareStepOptions extends Pick<LanguageModelOptions, 'instructions' | 'tools'> {
+export interface PrepareStepOptions extends Pick<LanguageModelOptions, 'tools'> {
   input: readonly Message[]
   model: LanguageModel
   signal: AbortSignal

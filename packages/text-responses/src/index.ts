@@ -34,7 +34,7 @@ export const responses = (options: HttpOptions): LanguageModel => async (modelOp
       frequency_penalty: providerOptions?.frequencyPenalty,
       include: providerOptions?.include,
       input: normalizeInput(modelOptions.input, source),
-      instructions: modelOptions.instructions,
+      instructions: providerOptions?.instructions,
       max_output_tokens: modelOptions.maxOutputTokens,
       model: options.model,
       parallel_tool_calls: tools == null ? undefined : modelOptions.parallelToolCalls,

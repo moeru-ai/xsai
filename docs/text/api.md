@@ -25,7 +25,6 @@ Without a consumer, it does not start the model.
 | Field | Description |
 | --- | --- |
 | `input` | Required. A string, which becomes one user message, or a `Message[]`. |
-| `instructions` | System instructions. |
 | `maxOutputTokens` | The output token limit. The provider defines the range. |
 | `temperature`, `topP` | Sampling controls. The provider defines the range and the support. |
 | `reasoningEffort` | A string. Common values are `none`, `low`, `medium`, `high`, `xhigh`, and `max`. |
