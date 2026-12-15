@@ -175,9 +175,10 @@ const normalizeUserMessage = (message: UserMessage): InputMessage => ({
 })
 
 const normalizeAssistantMessage = (message: AssistantMessage, source: string): InputMessage | undefined => {
+  const replay = message.source === source
   const content: ContentBlock[] = typeof message.content === 'string'
     ? [{ text: message.content, type: 'text' }]
-    : message.content.flatMap(part => normalizeAssistantPart(part, message.source === source))
+    : message.content.flatMap(part => normalizeAssistantPart(part, replay))
   return content.length === 0 ? undefined : { content, role: 'assistant' }
 }
 
