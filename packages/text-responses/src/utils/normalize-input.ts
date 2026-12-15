@@ -14,7 +14,6 @@ import type {
 } from '@xsai/text'
 
 import type {
-  DeveloperMessageItemParam,
   FunctionCallItemParam,
   FunctionCallOutputItemParam,
   InputFileContentParam,
@@ -248,12 +247,6 @@ const normalizeMessage = (message: Message, source: string): readonly ReplayItem
   switch (message.role) {
     case 'assistant':
       return normalizeAssistantMessage(message, source)
-    case 'developer':
-      return [{
-        content: typeof message.content === 'string' ? message.content : message.content.map(normalizeInputTextPart),
-        role: 'developer',
-        type: 'message',
-      } satisfies DeveloperMessageItemParam]
     case 'system':
       return [{
         content: typeof message.content === 'string' ? message.content : message.content.map(normalizeInputTextPart),

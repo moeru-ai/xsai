@@ -37,7 +37,7 @@ export interface ChatMessage {
   reasoning_content?: string
   reasoning_details?: ChatReasoningDetail[]
   refusal?: string
-  role: 'assistant' | 'developer' | 'system' | 'tool' | 'user'
+  role: 'assistant' | 'system' | 'tool' | 'user'
   tool_call_id?: string
   tool_calls?: ChatToolCall[]
 }

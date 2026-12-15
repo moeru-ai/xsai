@@ -79,8 +79,9 @@ Messages rejects audio Parts with `invalid-input` before sending a request.
 | --- | --- |
 | `user` | `text`, `image`, `file`, `audio`, `tool-result` |
 | `assistant` | `text`, `reasoning`, `refusal`, `tool-call`, `provider` |
-| `system`, `developer` | `text` |
+| `system` | `text` |
 
 The field names of each Part are in the [text API reference](/text/api#parts).
+xsAI has no `developer` role. OpenAI reads a `system` message as a developer message on its reasoning models.
 A refusal is its own Part and never appears as `text`.
 A `provider` Part keeps content that has no shared form, so you can send it back unchanged.

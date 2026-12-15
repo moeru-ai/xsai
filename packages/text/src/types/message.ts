@@ -10,19 +10,10 @@ export interface AssistantMessage {
 
 export type AssistantMessageContent = ProviderPart | ReasoningPart | RefusalPart | TextPart | ToolCallPart
 
-export interface DeveloperMessage {
-  content: readonly DeveloperMessageContent[] | string
-  providerMetadata?: MessageProviderMetadata
-  role: 'developer'
-}
-
-export type DeveloperMessageContent = TextPart
-
 export type Message = MessageMap[MessageType]
 
 export interface MessageMap {
   assistant: AssistantMessage
-  developer: DeveloperMessage
   system: SystemMessage
   user: UserMessage
 }

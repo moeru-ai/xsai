@@ -226,7 +226,6 @@ export const normalizeInput = (options: LanguageModelOptions, source: string): C
             messages.push(assistant)
         }
         break
-      case 'developer':
       case 'system':
         messages.push({ content: joinText(message.content), role: message.role })
         break

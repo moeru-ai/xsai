@@ -6,11 +6,11 @@ import { normalizeInput as normalizeWireInput } from '../src/utils/normalize-inp
 const normalizeInput = (input: Parameters<typeof normalizeWireInput>[0]) => normalizeWireInput(input, 'https://example.com/v1/messages')
 
 describe('normalize input', () => {
-  it('hoists instructions and leading system/developer messages into the system param', () => {
+  it('hoists instructions and leading system messages into the system param', () => {
     expect(normalizeInput({
       input: [
         { content: 'be brief', role: 'system' },
-        { content: [{ text: 'dev note', type: 'text' }], role: 'developer' },
+        { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
         { content: 'hi', role: 'user' },
       ],
       instructions: 'instructions',
@@ -24,12 +24,12 @@ describe('normalize input', () => {
     })
   })
 
-  it('keeps later system/developer messages in place', () => {
+  it('keeps later system messages in place', () => {
     expect(normalizeInput({
       input: [
         { content: 'hi', role: 'user' },
         { content: 'terse', providerMetadata: { messages: { clearAt: 'next_user_message' } }, role: 'system' },
-        { content: [{ text: 'dev note', type: 'text' }], role: 'developer' },
+        { content: [{ text: 'dev note', type: 'text' }], role: 'system' },
       ],
     })).toEqual({
       messages: [
