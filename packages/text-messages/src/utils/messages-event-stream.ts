@@ -64,7 +64,6 @@ export class MessagesEventStream extends WireEventStream<MessagesEvent> {
   private FinishReason?: null | string
   private readonly providerBlocks = new Map<number, { block: Record<string, unknown>, input: string }>()
   private readonly signatures = new Map<number, string>()
-  private readonly source: string
   private startUsage?: MessagesUsage
 
   constructor(source: string, includeRawEvents = false) {
@@ -103,8 +102,7 @@ export class MessagesEventStream extends WireEventStream<MessagesEvent> {
         case 'ping':
           break
       }
-    }, includeRawEvents)
-    this.source = source
+    }, source, includeRawEvents)
   }
 
   private onDelta(builder: EventBuilder, event: ContentBlockDeltaEvent): void {
@@ -171,7 +169,7 @@ export class MessagesEventStream extends WireEventStream<MessagesEvent> {
           builder.delta(event.index, JSON.stringify(block.input))
         break
       default:
-        builder.start(event.index, 'provider', { source: this.source })
+        builder.start(event.index, 'provider')
         this.providerBlocks.set(event.index, { block, input: '' })
     }
   }
@@ -183,7 +181,7 @@ export class MessagesEventStream extends WireEventStream<MessagesEvent> {
       const value = provider.input === ''
         ? provider.block
         : { ...provider.block, input: JSON.parse(provider.input) as unknown }
-      builder.end(event.index, { content: { source: this.source, type: 'provider', value } })
+      builder.end(event.index, { content: { type: 'provider', value } })
       return
     }
 

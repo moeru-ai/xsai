@@ -20,6 +20,10 @@ _Avoid_: block, chunk, content item
 The stream vocabulary: `step.start`, `content.start`, `text.delta`, `reasoning.delta`, `refusal.delta`, `tool-call.delta`, `content.end`, `step.end`, plus opt-in `raw` events. Wire adapters translate wire frames into normalized events; a loop also emits content events for local tool results.
 _Avoid_: chunk, SSE event
 
+**Source**:
+The request URL of the step that produced an assistant message, set by the wire adapter on the `step.end` message. An adapter replays endpoint-specific data in a message only when the message source equals its own request URL. A message without a source is portable.
+_Avoid_: provider, origin
+
 **Raw event**:
 A decoded wire event exposed alongside normalized `TextEvent`s for observation.
 _Avoid_: unknown event

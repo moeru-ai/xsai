@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 import { ResponsesEventStream } from '../src/utils/responses-event-stream'
 
+const wireSource = 'https://example.com/v1/responses'
+
 const readEvents = async (messages: EventSourceMessage[]): Promise<TextEvent[]> => {
   const source = new ReadableStream<EventSourceMessage>({
     start: (controller) => {
@@ -18,7 +20,7 @@ const readEvents = async (messages: EventSourceMessage[]): Promise<TextEvent[]> 
   })
   const stream = source
     .pipeThrough(new EventSourceDataStream())
-    .pipeThrough(new ResponsesEventStream('https://example.com/v1/responses'))
+    .pipeThrough(new ResponsesEventStream(wireSource))
   const events: TextEvent[] = []
   for await (const event of stream)
     events.push(event)
@@ -37,7 +39,7 @@ describe('responses event stream', () => {
 
     expect(events).toEqual([
       { type: 'step.start' },
-      { message: { content: [], role: 'assistant' }, status: 'completed', type: 'step.end' },
+      { message: { content: [], role: 'assistant', source: wireSource }, status: 'completed', type: 'step.end' },
     ])
   })
 
@@ -55,7 +57,7 @@ describe('responses event stream', () => {
     const citation = { end_index: 5, start_index: 0, title: 'Source', type: 'url_citation', url: 'https://example.com' }
     const events = await readEvents([
       message({ annotation: citation, annotation_index: 0, content_index: 0, item_id: 'msg_1', output_index: 0, type: 'response.output_text.annotation.added' }),
-      message({ response: { output: [{ content: [{ annotations: [citation], text: 'Found', type: 'output_text' }], id: 'msg_1', role: 'assistant', status: 'completed', type: 'message' }], status: 'completed' }, type: 'response.completed' }),
+      message({ response: { output: [{ content: [{ annotations: [citation], text: 'Found', type: 'output_text' }], id: 'msg_1', role: 'assistant', source: wireSource, status: 'completed', type: 'message' }], status: 'completed' }, type: 'response.completed' }),
       { data: '[DONE]' },
     ])
 
@@ -92,6 +94,7 @@ describe('responses event stream', () => {
       content: [{ annotations, text: 'Found it here', type: 'output_text' }],
       id: 'message_1',
       role: 'assistant',
+      source: wireSource,
       status: 'completed',
       type: 'message',
     }
@@ -141,6 +144,7 @@ describe('responses event stream', () => {
       content: [{ annotations: [], text: 'Found it', type: 'output_text' }],
       id: 'message_1',
       role: 'assistant',
+      source: wireSource,
       status: 'completed',
       type: 'message',
     }
@@ -158,7 +162,7 @@ describe('responses event stream', () => {
 
     expect(events.at(-1)).toMatchObject({
       message: {
-        content: [{ source: 'https://example.com/v1/responses', type: 'provider', value: hostedSearch }, { text: 'Found it', type: 'text' }],
+        content: [{ type: 'provider', value: hostedSearch }, { text: 'Found it', type: 'text' }],
       },
       status: 'completed',
       type: 'step.end',
@@ -212,6 +216,7 @@ describe('responses event stream', () => {
           content: [],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
           status: 'in_progress',
           type: 'message',
         },
@@ -230,6 +235,7 @@ describe('responses event stream', () => {
           content: [{ annotations: [], text: 'Hello', type: 'output_text' }],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
           status: 'completed',
           type: 'message',
         },
@@ -254,6 +260,7 @@ describe('responses event stream', () => {
               content: [{ annotations: [], text: 'Hello', type: 'output_text' }],
               id: 'message_1',
               role: 'assistant',
+              source: wireSource,
               status: 'completed',
               type: 'message',
             },
@@ -306,6 +313,7 @@ describe('responses event stream', () => {
           ],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'tool-calls',
         status: 'completed',
@@ -326,6 +334,7 @@ describe('responses event stream', () => {
           content: [],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
           status: 'in_progress',
           type: 'message',
         },
@@ -344,6 +353,7 @@ describe('responses event stream', () => {
           content: [{ refusal: 'I cannot help', type: 'refusal' }],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
           status: 'completed',
           type: 'message',
         },
@@ -357,6 +367,7 @@ describe('responses event stream', () => {
             content: [{ refusal: 'I cannot help', type: 'refusal' }],
             id: 'message_1',
             role: 'assistant',
+            source: wireSource,
             status: 'completed',
             type: 'message',
           }],
@@ -375,6 +386,7 @@ describe('responses event stream', () => {
           content: [{ refusal: 'I cannot help', type: 'refusal' }],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'refusal',
         status: 'completed',
@@ -390,6 +402,7 @@ describe('responses event stream', () => {
           content: [],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
           status: 'in_progress',
           type: 'message',
         },
@@ -446,6 +459,7 @@ describe('responses event stream', () => {
           ],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
           status: 'completed',
           type: 'message',
         },
@@ -462,6 +476,7 @@ describe('responses event stream', () => {
             ],
             id: 'message_1',
             role: 'assistant',
+            source: wireSource,
             status: 'completed',
             type: 'message',
           }],
@@ -486,6 +501,7 @@ describe('responses event stream', () => {
           ],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'refusal',
         status: 'completed',
@@ -509,7 +525,7 @@ describe('responses event stream', () => {
       { type: 'step.start' },
       {
         error: expect.any(XSAIError) as unknown,
-        message: { content: [], role: 'assistant' },
+        message: { content: [], role: 'assistant', source: wireSource },
         status: 'failed',
         type: 'step.end',
       },
@@ -534,7 +550,7 @@ describe('responses event stream', () => {
       { type: 'step.start' },
       {
         error: expect.any(XSAIError) as unknown,
-        message: { content: [], role: 'assistant' },
+        message: { content: [], role: 'assistant', source: wireSource },
         status: 'failed',
         type: 'step.end',
       },
@@ -566,7 +582,7 @@ describe('responses event stream', () => {
       { type: 'step.start' },
       {
         error: expect.any(XSAIError) as unknown,
-        message: { content: [], role: 'assistant' },
+        message: { content: [], role: 'assistant', source: wireSource },
         status: 'failed',
         type: 'step.end',
       },
@@ -692,6 +708,7 @@ describe('responses event stream', () => {
             type: 'reasoning',
           }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'length',
         status: 'incomplete',
@@ -717,7 +734,7 @@ describe('responses event stream', () => {
     ])).resolves.toEqual([
       { type: 'step.start' },
       {
-        message: { content: [], role: 'assistant' },
+        message: { content: [], role: 'assistant', source: wireSource },
         status: 'incomplete',
         type: 'step.end',
       },
@@ -735,6 +752,7 @@ describe('responses event stream', () => {
             content: [{ refusal: 'I cannot help', type: 'refusal' }],
             id: 'message_1',
             role: 'assistant',
+            source: wireSource,
             status: 'completed',
             type: 'message',
           }],
@@ -753,6 +771,7 @@ describe('responses event stream', () => {
           content: [{ refusal: 'I cannot help', type: 'refusal' }],
           id: 'message_1',
           role: 'assistant',
+          source: wireSource,
         },
         status: 'cancelled',
         type: 'step.end',
@@ -777,7 +796,7 @@ describe('responses event stream', () => {
     ])).resolves.toEqual([
       { type: 'step.start' },
       {
-        message: { content: [], role: 'assistant' },
+        message: { content: [], role: 'assistant', source: wireSource },
         status: 'cancelled',
         type: 'step.end',
       },

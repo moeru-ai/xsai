@@ -4,6 +4,7 @@ import type { LanguageModel } from '@xsai/text'
 import type { ChatPartMetadata } from './metadata'
 import type { ChatProviderOptions } from './provider-options'
 
+import { requestURL } from '@xsai/shared'
 import { wireRequest } from '@xsai/text/internal'
 
 import { ChatEventStream, normalizeFormat, normalizeInput, normalizeToolChoice, normalizeTools } from './utils'
@@ -22,6 +23,7 @@ declare module '@xsai/text' {
 }
 
 export const chat = (options: HttpOptions): LanguageModel => async (modelOptions) => {
+  const source = requestURL(options.path ?? 'chat/completions', options.baseURL).toString()
   const providerOptions = modelOptions.providerOptions?.chat
   return wireRequest({
     body: {
@@ -44,6 +46,6 @@ export const chat = (options: HttpOptions): LanguageModel => async (modelOptions
       top_k: providerOptions?.topK,
       top_p: modelOptions.topP,
     },
-    path: 'chat/completions',
-  }, options, modelOptions, new ChatEventStream(modelOptions.includeRawEvents))
+    path: source,
+  }, options, modelOptions, new ChatEventStream(source, modelOptions.includeRawEvents))
 }

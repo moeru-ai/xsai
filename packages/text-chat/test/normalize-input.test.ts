@@ -7,7 +7,7 @@ describe('normalize input', () => {
   it('skips foreign provider-only assistant messages', () => {
     expect(normalizeInput({
       input: [
-        { content: [{ source: 'https://example.com/v1/responses', type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } }], role: 'assistant' },
+        { content: [{ type: 'provider', value: { action: { queries: ['xsai'], type: 'search' }, id: 'ws_1', status: 'completed', type: 'web_search_call' } }], role: 'assistant', source: 'https://example.com/v1/responses' },
         { content: 'more', role: 'user' },
       ],
     })).toEqual([{ content: 'more', role: 'user' }])

@@ -162,7 +162,7 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): r
   for (const part of message.content) {
     switch (part.type) {
       case 'provider':
-        if (part.source === source) {
+        if (message.source === source) {
           flushContent()
           items.push(part.value as Record<string, unknown>)
         }

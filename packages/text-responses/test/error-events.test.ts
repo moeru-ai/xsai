@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 
 import { responses } from '../src'
 
+const wireSource = 'https://example.com/v1/responses'
+
 describe('responses error events', () => {
   it.each(['OpenAI', 'OpenResponses'])('preserves partial output and raw events for %s errors', async (shape) => {
     const error = { code: 'invalid_request', message: 'invalid input', param: 'input' }
@@ -35,7 +37,7 @@ describe('responses error events', () => {
     expect(events.filter(event => event.type === 'step.end')).toEqual([
       {
         error: expect.any(XSAIError) as unknown,
-        message: { content: [{ text: 'Hello', type: 'text' }], role: 'assistant' },
+        message: { content: [{ text: 'Hello', type: 'text' }], role: 'assistant', source: wireSource },
         status: 'failed',
         type: 'step.end',
       },

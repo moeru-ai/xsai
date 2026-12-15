@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 import { ChatEventStream } from '../src/utils/chat-event-stream'
 
+const wireSource = 'https://example.com/v1/chat/completions'
+
 const readEvents = async (messages: EventSourceMessage[]): Promise<TextEvent[]> => {
   const source = new ReadableStream<EventSourceMessage>({
     start: (controller) => {
@@ -18,7 +20,7 @@ const readEvents = async (messages: EventSourceMessage[]): Promise<TextEvent[]> 
   })
   const stream = source
     .pipeThrough(new EventSourceDataStream())
-    .pipeThrough(new ChatEventStream())
+    .pipeThrough(new ChatEventStream(wireSource))
   const events: TextEvent[] = []
   for await (const event of stream)
     events.push(event)
@@ -31,7 +33,7 @@ describe('chat event stream', () => {
   it('maps a text turn to primitive events', async () => {
     await expect(readEvents([
       message({
-        choices: [{ delta: { role: 'assistant' }, finish_reason: null, index: 0 }],
+        choices: [{ delta: { role: 'assistant', source: wireSource }, finish_reason: null, index: 0 }],
         id: 'chatcmpl_1',
       }),
       message({
@@ -62,6 +64,7 @@ describe('chat event stream', () => {
         message: {
           content: [{ text: 'Hello world', type: 'text' }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'stop',
         status: 'completed',
@@ -158,6 +161,7 @@ describe('chat event stream', () => {
             type: 'tool-call',
           }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'tool-calls',
         status: 'completed',
@@ -253,6 +257,7 @@ describe('chat event stream', () => {
             { text: 'Done', type: 'text' },
           ],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'stop',
         status: 'completed',
@@ -337,6 +342,7 @@ describe('chat event stream', () => {
             type: 'tool-call',
           }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'tool-calls',
         status: 'completed',
@@ -373,6 +379,7 @@ describe('chat event stream', () => {
         message: {
           content: [{ arguments: 'a', callId: 'call_0', id: 'call_0', name: 't', type: 'tool-call' }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'tool-calls',
         status: 'completed',
@@ -408,6 +415,7 @@ describe('chat event stream', () => {
         message: {
           content: [{ text: 'hi', type: 'text' }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'stop',
         status: 'completed',
@@ -440,6 +448,7 @@ describe('chat event stream', () => {
         message: {
           content: [{ text: 'hi', type: 'text' }],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'stop',
         status: 'completed',
@@ -483,6 +492,7 @@ describe('chat event stream', () => {
             { text: 'more', type: 'text' },
           ],
           role: 'assistant',
+          source: wireSource,
         },
         reason: 'refusal',
         status: 'completed',
@@ -519,7 +529,7 @@ describe('chat event stream', () => {
       { type: 'step.start' },
       {
         error: expect.any(XSAIError) as unknown,
-        message: { content: [], role: 'assistant' },
+        message: { content: [], role: 'assistant', source: wireSource },
         status: 'failed',
         type: 'step.end',
       },
