@@ -57,7 +57,7 @@ exports[`toJsonSchema > effect 1`] = `
 
 exports[`toJsonSchema > sury 1`] = `
 {
-  "additionalProperties": true,
+  "$schema": "http://json-schema.org/draft-07/schema#",
   "description": "My neat object schema",
   "properties": {
     "myString": {

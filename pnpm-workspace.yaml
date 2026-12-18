@@ -64,12 +64,12 @@ catalogs:
     '@valibot/to-json-schema': ^1.5.0
     arktype: ^2.1.28 || ^3.0.0
     effect: ^3.19.0
-    sury: ^10.0.0 || ^11.0.0-alpha
+    sury: ^11.1.0
     valibot: ^1.2.0
     zod: ^3.25.0 || ^4.0.0
     zod-to-json-schema: ^3.25.0
   schema-dev:
     arktype: ^2.2.0
     effect: ^3.21.0
-    sury: ^11.0.0-alpha.4
+    sury: ^11.1.0
     zod: ^4.3.6

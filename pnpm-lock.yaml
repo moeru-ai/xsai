@@ -236,8 +236,8 @@ catalogs:
       specifier: ^3.21.0
       version: 3.21.0
     sury:
-      specifier: ^11.0.0-alpha.4
-      version: 11.0.0-alpha.4
+      specifier: ^11.1.0
+      version: 11.1.0
     zod:
       specifier: ^4.3.6
       version: 4.3.6
@@ -609,7 +609,7 @@ importers:
         version: 3.21.0
       sury:
         specifier: catalog:schema-dev
-        version: 11.0.0-alpha.4
+        version: 11.1.0
       valibot:
         specifier: catalog:schema
         version: 1.6.0(typescript@6.0.3)
@@ -4983,8 +4983,9 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  sury@11.0.0-alpha.4:
-    resolution: {integrity: sha512-oeG/GJWZvQCKtGPpLbu0yCZudfr5LxycDo5kh7SJmKHDPCsEPJssIZL2Eb4Tl7g9aPEvIDuRrkS+L0pybsMEMA==}
+  sury@11.1.0:
+    resolution: {integrity: sha512-edkluLVUu/Y04z/GN1exr/QKps6pwXDr77BPRbPff0xjyZaWmeJov3UwAyN5v5Baca6kG17vpoA1dmUuYc0L+w==}
+    hasBin: true
     peerDependencies:
       rescript: 12.x
     peerDependenciesMeta:
@@ -9726,7 +9727,7 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  sury@11.0.0-alpha.4: {}
+  sury@11.1.0: {}
 
   sync-child-process@1.0.2:
     dependencies:

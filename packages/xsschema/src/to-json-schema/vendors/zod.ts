@@ -28,6 +28,8 @@ export const load = async (): Promise<ToConverter> => {
       if (v4 == null)
         throw new Error(`xsschema: Missing zod v4 dependencies "zod". see ${errorsUrl}`)
 
+      // `z.toJSONSchema(schema)` also returns a Standard JSON Schema, but it converts the output side eagerly
+      // and throws on a transform, even when only the input side is needed.
       const convert = (io: 'input' | 'output'): Converter['input'] => ({ target }) =>
         v4.toJSONSchema(schema as object as $ZodType, { io, target: resolveTarget('zod', v4Targets, target) })
 

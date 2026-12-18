@@ -1,12 +1,14 @@
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 
+export type AnySchema = StandardJSONSchemaV1 | StandardSchemaV1
+
 // Vendors type their JSON Schema output differently, so callers narrow it to the type they return.
 export interface Converter {
   readonly input: (options: StandardJSONSchemaV1.Options) => object
   readonly output: (options: StandardJSONSchemaV1.Options) => object
 }
 
-export type ToConverter = (schema: StandardSchemaV1) => Converter
+export type ToConverter = (schema: AnySchema) => Converter
 
 export const errorsUrl = 'https://xsai.js.org/xsschema#errors'
 

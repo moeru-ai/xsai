@@ -1,7 +1,7 @@
 # xsschema
 
 `xsschema` converts [Standard Schema](https://standardschema.dev) schemas to JSON Schema.
-Conversion needs native Standard JSON Schema support or a converter for the library.
+It uses the library's own [Standard JSON Schema](https://standardschema.dev/json-schema) support when there is some, and a converter otherwise.
 
 <!-- @include: ./snippets/xsschema.md -->
 
@@ -26,12 +26,14 @@ const weather = tool({
 ## Reference
 
 `toJsonSchema(schema, options?)` returns `Promise<JsonSchema>`.
+The schema can implement Standard Schema, Standard JSON Schema, or both.
 
 - `mode` selects the side of the schema. `'input'` describes the data that validation accepts, and is the default. `'output'` describes the data that validation returns. The two sides differ when the schema transforms values, coerces them, or fills in defaults.
 - `target` selects the JSON Schema version: `'draft-07'`, `'draft-2020-12'`, or `'openapi-3.0'`. The default is `'draft-07'`. The return type is `JsonSchema` for every target.
 
 If the schema exposes `~standard.jsonSchema`, the function calls its `input` or `output` method with the target.
 Otherwise, it loads the converter for `~standard.vendor`.
+Sury is the exception: its converter first turns on Sury's own support.
 It rejects when the converter package is missing, the library cannot express the schema, or the library does not support the target.
 
 ```ts
@@ -47,6 +49,7 @@ await toJsonSchema(schema, { mode: 'output' }) // count: { type: 'number' }
 If the schema already supports Standard JSON Schema, it returns the same schema.
 Otherwise, it loads the converter once and returns a new object that delegates validation to the original schema.
 Its `jsonSchema.input` and `jsonSchema.output` methods convert synchronously and accept the targets in the table.
+For Sury, it turns on Sury's own support and returns the same schema.
 The new object is not a schema of the original library, so use the original with that library's own functions.
 
 `jsonSchema(schema)` returns the JSON Schema object that you pass in, unchanged.
@@ -59,12 +62,12 @@ It does not change the schema that you pass in.
 
 | Library | Required packages | Targets |
 | --- | --- | --- |
-| Native Standard JSON Schema, for example Zod 4.2 and later or ArkType | The library itself. | Set by the library. |
-| Zod 4 and Zod Mini | `zod`. | All. |
+| Native Standard JSON Schema, for example Zod 4.2 and later, ArkType 2.1.28 and later, or VineJS 4.3 and later | The library itself. | Set by the library. |
+| Zod Mini and Zod before 4.2 | `zod`. | `draft-07`, `draft-2020-12`, `openapi-3.0`. |
 | Zod 3 | `zod` and `zod-to-json-schema`. | `draft-07`, `openapi-3.0`. |
-| Valibot | `valibot` and `@valibot/to-json-schema` 1.5 or later. | All. |
+| Valibot | `valibot` and `@valibot/to-json-schema` 1.5 or later. The converter uses its `toStandardJsonSchema`. | Set by the library. |
+| Sury | `sury` 11.1 or later. The converter calls `S.enableStandardJSONSchema()`, which is a global switch. | Set by the library. |
 | Effect Schema | `effect` 3.19 or later. | `draft-07`, `draft-2020-12`. |
-| Sury | `sury`. | `draft-07`. |
 
 In output mode, Zod 3 leaves the output of a transform unconstrained, because the transform's return type is not known.
 

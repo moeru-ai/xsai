@@ -1,3 +1,5 @@
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
+
 import type { JsonSchema } from '../src'
 
 import { type } from 'arktype'
@@ -141,6 +143,7 @@ describe('toJsonSchema target', () => {
   it.each([
     ['arktype', type('string')],
     ['effect', Schema.standardSchemaV1(Schema.String)],
+    ['sury', S.string],
     ['valibot', v.string()],
     ['zod', z4.string()],
     ['zod mini', zm.string()],
@@ -150,6 +153,7 @@ describe('toJsonSchema target', () => {
   })
 
   it.each([
+    ['sury', S.string],
     ['valibot', v.string()],
     ['zod', z4.string()],
     ['zod mini', zm.string()],
@@ -162,12 +166,41 @@ describe('toJsonSchema target', () => {
 
   it.each([
     ['effect', Schema.standardSchemaV1(Schema.String), 'openapi-3.0'],
-    ['sury', S.string, 'draft-2020-12'],
     ['zod 3', z3.string(), 'draft-2020-12'],
-    ['valibot', v.string(), 'draft-04'],
   ])('%s rejects target %s', async (vendor, schema, target) => {
     await expect(toJsonSchema(schema, { target }))
       .rejects
       .toThrow(`xsschema: ${vendor.split(' ')[0]} does not support target "${target}".`)
+  })
+
+  it.each([
+    ['sury', S.string],
+    ['valibot', v.string()],
+  ])('%s rejects an unsupported target', async (_, schema) => {
+    await expect(toJsonSchema(schema, { target: 'draft-04' })).rejects.toThrow('draft-04')
+  })
+})
+
+describe('toJsonSchema Standard JSON Schema', () => {
+  it('accepts a schema that only implements Standard JSON Schema', async () => {
+    const schema: StandardJSONSchemaV1 = {
+      '~standard': {
+        jsonSchema: {
+          input: ({ target }) => ({ mode: 'input', target }),
+          output: ({ target }) => ({ mode: 'output', target }),
+        },
+        vendor: 'example',
+        version: 1,
+      },
+    }
+
+    expect(await toJsonSchema(schema, { mode: 'output', target: 'draft-2020-12' }))
+      .toEqual({ mode: 'output', target: 'draft-2020-12' })
+  })
+
+  it('rejects an unknown library without Standard JSON Schema', async () => {
+    const schema: StandardSchemaV1 = { '~standard': { validate: value => ({ value }), vendor: 'example', version: 1 } }
+
+    await expect(toJsonSchema(schema)).rejects.toThrow('xsschema: Unsupported schema vendor "example".')
   })
 })
