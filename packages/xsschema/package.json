@@ -72,6 +72,7 @@
     "@valibot/to-json-schema": "catalog:schema",
     "arktype": "catalog:schema-dev",
     "effect": "catalog:schema-dev",
+    "effect3": "catalog:schema-dev",
     "sury": "catalog:schema-dev",
     "valibot": "catalog:schema",
     "zod": "catalog:schema-dev",

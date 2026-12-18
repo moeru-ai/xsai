@@ -1,10 +1,13 @@
 import type { Schema } from 'sury'
 
-import type { ToJsonSchemaFn } from '.'
+import type { ToConverter } from '.'
 
 import { tryImport } from '.'
 
-export const getToJsonSchemaFn = async (): Promise<ToJsonSchemaFn> => {
-  const { toJSONSchema } = await tryImport(import('sury'), 'sury')
-  return schema => toJSONSchema((schema as Schema<unknown>))
+export const load = async (): Promise<ToConverter> => {
+  const { enableStandardJSONSchema } = await tryImport(import('sury'), 'sury')
+  // Sury's `~standard.jsonSchema` methods throw until this global switch is on.
+  enableStandardJSONSchema()
+
+  return schema => (schema as Schema<unknown, unknown>)['~standard'].jsonSchema
 }

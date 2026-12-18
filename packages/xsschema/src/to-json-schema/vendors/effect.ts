@@ -1,10 +1,36 @@
-import type { Schema } from 'effect'
+import type * as Effect4 from 'effect'
+import type * as Effect3 from 'effect3'
 
-import type { ToJsonSchemaFn } from '.'
+import type { ToConverter } from '.'
 
-import { tryImport } from '.'
+import { resolveTarget, tryImport } from '.'
 
-export const getToJsonSchemaFn = async (): Promise<ToJsonSchemaFn> => {
-  const { JSONSchema } = await tryImport(import('effect'), 'effect')
-  return schema => JSONSchema.make(schema as Schema.Schema<unknown>)
+type EffectModule = typeof Effect3 | typeof Effect4
+
+const isEffect4 = (effect: EffectModule): effect is typeof Effect4 =>
+  'toStandardJSONSchemaV1' in effect.Schema
+
+const effect3Targets = {
+  'draft-07': 'jsonSchema7',
+  'draft-2020-12': 'jsonSchema2020-12',
+} as const
+
+export const load = async (): Promise<ToConverter> => {
+  const effect = await tryImport<EffectModule>(import('effect'), 'effect')
+
+  if (isEffect4(effect))
+    return schema => effect.Schema.toStandardJSONSchemaV1(schema as object as Effect4.Schema.Top)['~standard'].jsonSchema
+
+  const { JSONSchema, Schema } = effect
+
+  return (standardSchema) => {
+    // `Schema.standardSchemaV1` returns a schema class that is also a Standard Schema.
+    const schema = standardSchema as object as Effect3.Schema.Schema<unknown, unknown>
+
+    return {
+      // `JSONSchema.make` describes the encoded side, which is what `validate` accepts.
+      input: ({ target }) => JSONSchema.make(schema, { target: resolveTarget('effect', effect3Targets, target) }),
+      output: ({ target }) => JSONSchema.make(Schema.typeSchema(schema), { target: resolveTarget('effect', effect3Targets, target) }),
+    }
+  }
 }

@@ -30,7 +30,7 @@ exports[`toJsonSchema > arktype 1`] = `
 exports[`toJsonSchema > effect 1`] = `
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "My neat object schema",
   "properties": {
     "myString": {
@@ -40,6 +40,14 @@ exports[`toJsonSchema > effect 1`] = `
       "anyOf": [
         {
           "type": "number",
+        },
+        {
+          "enum": [
+            "Infinity",
+            "-Infinity",
+            "NaN",
+          ],
+          "type": "string",
         },
         {
           "type": "boolean",
@@ -57,7 +65,7 @@ exports[`toJsonSchema > effect 1`] = `
 
 exports[`toJsonSchema > sury 1`] = `
 {
-  "additionalProperties": true,
+  "$schema": "http://json-schema.org/draft-07/schema#",
   "description": "My neat object schema",
   "properties": {
     "myString": {
@@ -118,13 +126,9 @@ exports[`toJsonSchema > zod 1`] = `
       "type": "string",
     },
     "myUnion": {
-      "anyOf": [
-        {
-          "type": "number",
-        },
-        {
-          "type": "boolean",
-        },
+      "type": [
+        "number",
+        "boolean",
       ],
     },
   },
@@ -145,13 +149,9 @@ exports[`toJsonSchema > zod 2`] = `
       "type": "string",
     },
     "myUnion": {
-      "anyOf": [
-        {
-          "type": "number",
-        },
-        {
-          "type": "boolean",
-        },
+      "type": [
+        "number",
+        "boolean",
       ],
     },
   },
@@ -166,19 +166,14 @@ exports[`toJsonSchema > zod 2`] = `
 exports[`toJsonSchema > zod 3`] = `
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
   "properties": {
     "myString": {
       "type": "string",
     },
     "myUnion": {
-      "anyOf": [
-        {
-          "type": "number",
-        },
-        {
-          "type": "boolean",
-        },
+      "type": [
+        "number",
+        "boolean",
       ],
     },
   },
