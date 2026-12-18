@@ -58,8 +58,10 @@ It returns the transformed value when the schema transforms its input.
 `jsonSchema(schema)` returns the JSON Schema object that you pass in, unchanged.
 It validates neither data nor the schema.
 
-`strictJsonSchema(schema)` returns a copy with `additionalProperties: false`, applied recursively to directly nested object properties.
-It does not visit array items, unions, or references, and it does not make properties required.
+`strictJsonSchema(schema)` returns a copy with `additionalProperties: false` on the root.
+It applies the same change, recursively, to each property whose `type` is `'object'`.
+It does not visit array items, unions, references, definitions, or properties without `type: 'object'`, and it does not change `required`.
+It does not change the schema that you pass in.
 
 | Library | Required packages | Targets |
 | --- | --- | --- |
