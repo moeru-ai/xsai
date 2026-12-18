@@ -15,7 +15,7 @@ export const withJsonSchema = async <Input, Output>(schema: StandardSchemaV1<Inp
     '~standard': {
       jsonSchema: converter as StandardJSONSchemaV1.Converter,
       types,
-      validate: async (value, options) => schema['~standard'].validate(value, options),
+      validate: (value, options): ReturnType<StandardSchemaV1.Props<Input, Output>['validate']> => schema['~standard'].validate(value, options),
       vendor,
       version,
     },

@@ -28,6 +28,9 @@ describe('withJsonSchema', () => {
     const withJson = await withJsonSchema(schema)
 
     expect(withJson['~standard'].vendor).toBe('valibot')
+    const result = withJson['~standard'].validate({ count: '2' })
+    expect(result).not.toBeInstanceOf(Promise)
+    expect(result).toMatchObject({ value: { count: 2 } })
     expect(withJson['~standard'].jsonSchema.input({ target: 'draft-07' }))
       .toEqual(await toJsonSchema(schema))
     expect(withJson['~standard'].jsonSchema.output({ target: 'draft-2020-12' }))
