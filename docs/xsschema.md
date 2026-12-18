@@ -8,14 +8,21 @@ Conversion needs native Standard JSON Schema support or a converter for the libr
 <!-- @include: ./snippets/xsschema.md -->
 
 xsAI accepts schemas from libraries with native Standard JSON Schema support directly, for example in [`tool()`](/text/tools).
-Use xsschema for libraries without it.
+For other libraries, `withJsonSchema` adds the support.
+The tool then still validates its input and infers its type.
 
 ```ts
-import { toJsonSchema } from 'xsschema'
+import { tool } from '@xsai/text'
+import { withJsonSchema } from 'xsschema'
 
-import * as z from 'zod'
+import * as z from 'zod/mini'
 
-const inputSchema = await toJsonSchema(z.object({ city: z.string() }))
+const weather = tool({
+  description: 'Get the current temperature for a city.',
+  execute: ({ city }) => `It is 21 degrees in ${city}.`,
+  inputSchema: await withJsonSchema(z.object({ city: z.string() })),
+  name: 'get_weather',
+})
 ```
 
 ## Reference
@@ -37,6 +44,12 @@ const schema = z.object({ count: z.string().pipe(z.coerce.number()) })
 await toJsonSchema(schema) // count: { type: 'string' }
 await toJsonSchema(schema, { mode: 'output' }) // count: { type: 'number' }
 ```
+
+`withJsonSchema(schema)` returns a promise for a schema that implements both Standard Schema and Standard JSON Schema.
+If the schema already supports Standard JSON Schema, it returns the same schema.
+Otherwise, it loads the converter once and returns a new object that delegates validation to the original schema.
+Its `jsonSchema.input` and `jsonSchema.output` methods convert synchronously and accept the targets in the table.
+The new object is not a schema of the original library, so use the original with that library's own functions.
 
 `validate(schema, input)` returns a promise for the output type of the schema.
 If validation reports issues, it throws an `Error` with the issues as JSON.

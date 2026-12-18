@@ -32,7 +32,7 @@ console.log(result.steps.length)
 `inputSchema` accepts a plain JSON Schema or a schema library that supports Standard JSON Schema, such as Zod 4.
 With a library, `execute` receives validated and typed input.
 A plain JSON Schema describes the input to the model but does not validate it.
-To use a library without native support, convert its schema with [xsschema](/xsschema).
+To use a library without native support, wrap its schema with `withJsonSchema` from [xsschema](/xsschema).
 
 ## Loop behavior
 

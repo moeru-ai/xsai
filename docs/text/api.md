@@ -45,7 +45,7 @@ The adapter or the provider supplies them.
 A schema is a JSON Schema, or a value that exposes `~standard.jsonSchema.input`.
 If it also exposes `~standard.validate`, the loop uses it to validate tool input.
 A raw JSON Schema has no validator.
-A Standard Schema without JSON Schema support must go through [xsschema](/xsschema) first.
+A Standard Schema without JSON Schema support must go through `withJsonSchema` from [xsschema](/xsschema) first.
 
 ## Tool loop options
 
