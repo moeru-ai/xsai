@@ -1,8 +1,6 @@
 # xsschema
 
-`xsschema` converts schemas to JSON Schema and validates data with them.
-The two jobs are separate.
-Validation works with any library that implements [Standard Schema](https://standardschema.dev).
+`xsschema` converts [Standard Schema](https://standardschema.dev) schemas to JSON Schema.
 Conversion needs native Standard JSON Schema support or a converter for the library.
 
 <!-- @include: ./snippets/xsschema.md -->
@@ -51,10 +49,6 @@ Otherwise, it loads the converter once and returns a new object that delegates v
 Its `jsonSchema.input` and `jsonSchema.output` methods convert synchronously and accept the targets in the table.
 The new object is not a schema of the original library, so use the original with that library's own functions.
 
-`validate(schema, input)` returns a promise for the output type of the schema.
-If validation reports issues, it throws an `Error` with the issues as JSON.
-It returns the transformed value when the schema transforms its input.
-
 `jsonSchema(schema)` returns the JSON Schema object that you pass in, unchanged.
 It validates neither data nor the schema.
 
@@ -77,13 +71,12 @@ In output mode, Zod 3 leaves the output of a transform unconstrained, because th
 Support for a library does not mean that JSON Schema can express all of its features.
 No function in this package sends a request or takes an `AbortSignal`.
 
-The types are `Schema` (`StandardSchemaV1`), `SchemaWithJson` (`StandardJSONSchemaV1`), and `JsonSchema` (`JSONSchema7`).
-`Infer` and `InferIn` are deprecated aliases of the Standard Schema inference types.
+The types are `Schema` (`StandardSchemaV1`), `SchemaWithJson` (`StandardJSONSchemaV1`), `JsonSchema` (`JSONSchema7`), and `ToJsonSchemaOptions`.
+To infer a schema's types, use `Schema.InferInput` and `Schema.InferOutput`.
 
 ### Errors
 
 If conversion reports a missing package, install the converter from the table and run it again.
 If conversion reports an unsupported target, use a target from the table.
-If the library has no native support and no converter, conversion rejects.
+If the library has no native support and no converter, `toJsonSchema` and `withJsonSchema` reject.
 Use a supported library, or pass a JSON Schema directly.
-Validation still works with any Standard Schema library.

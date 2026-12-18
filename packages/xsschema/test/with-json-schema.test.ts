@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '@standard-schema/spec'
+import type { Schema } from '../src'
 
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
@@ -31,8 +31,8 @@ describe('withJsonSchema', () => {
   it('keeps validation and types', async () => {
     const withJson = await withJsonSchema(zm.object({ count: zm.pipe(zm.string(), zm.coerce.number()) }))
 
-    expectTypeOf<StandardSchemaV1.InferInput<typeof withJson>>().toEqualTypeOf<{ count: string }>()
-    expectTypeOf<StandardSchemaV1.InferOutput<typeof withJson>>().toEqualTypeOf<{ count: number }>()
+    expectTypeOf<Schema.InferInput<typeof withJson>>().toEqualTypeOf<{ count: string }>()
+    expectTypeOf<Schema.InferOutput<typeof withJson>>().toEqualTypeOf<{ count: number }>()
 
     expect(await withJson['~standard'].validate({ count: '2' })).toEqual({ value: { count: 2 } })
     expect(await withJson['~standard'].validate({ count: 2 })).toHaveProperty('issues')
