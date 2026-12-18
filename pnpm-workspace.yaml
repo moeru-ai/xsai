@@ -61,11 +61,11 @@ catalog:
 
 catalogs:
   schema:
-    '@valibot/to-json-schema': ^1.0.0
+    '@valibot/to-json-schema': ^1.5.0
     arktype: ^2.1.28 || ^3.0.0
-    effect: ^3.16.0
+    effect: ^3.19.0
     sury: ^10.0.0 || ^11.0.0-alpha
-    valibot: ^1.0.0
+    valibot: ^1.2.0
     zod: ^3.25.0 || ^4.0.0
     zod-to-json-schema: ^3.25.0
   schema-dev:

@@ -1,48 +1,57 @@
-import type { JSONSchema7 } from 'json-schema'
+import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/spec'
 
-export type ToJsonSchemaFn = (schema: unknown) => JSONSchema7 | Promise<JSONSchema7>
+// Vendors type their JSON Schema output differently, so callers narrow it to the type they return.
+export interface Converter {
+  readonly input: (options: StandardJSONSchemaV1.Options) => object
+  readonly output: (options: StandardJSONSchemaV1.Options) => object
+}
 
-export const missingDependenciesUrl = 'https://xsai.js.org/xsschema#errors'
+export type ToConverter = (schema: StandardSchemaV1) => Converter
+
+export const errorsUrl = 'https://xsai.js.org/xsschema#errors'
 
 export const tryImport = async <T>(result: Promise<T>, name: string): Promise<Awaited<T>> => {
   try {
     return await result
   }
   catch (cause) {
-    throw new Error(`xsschema: Missing dependencies "${name}". see ${missingDependenciesUrl}`, { cause })
+    throw new Error(`xsschema: Missing dependencies "${name}". see ${errorsUrl}`, { cause })
   }
 }
 
-const loadToJsonSchemaFn = async (vendor: string): Promise<ToJsonSchemaFn> => {
+/** Maps a Standard JSON Schema target to the vendor's name for it, or throws if the vendor cannot produce it. */
+export const resolveTarget = <T>(vendor: string, targets: Readonly<Record<string, T>>, target: StandardJSONSchemaV1.Target): T => {
+  if (!Object.hasOwn(targets, target))
+    throw new Error(`xsschema: ${vendor} does not support target "${target}". see ${errorsUrl}`)
+  return targets[target]
+}
+
+const loadToConverter = async (vendor: string): Promise<ToConverter> => {
   switch (vendor) {
     case 'effect':
-      return import('./effect')
-        .then(async ({ getToJsonSchemaFn }) => getToJsonSchemaFn())
+      return import('./effect').then(async ({ load }) => load())
     case 'sury':
-      return import('./sury')
-        .then(async ({ getToJsonSchemaFn }) => getToJsonSchemaFn())
+      return import('./sury').then(async ({ load }) => load())
     case 'valibot':
-      return import('./valibot')
-        .then(async ({ getToJsonSchemaFn }) => getToJsonSchemaFn())
+      return import('./valibot').then(async ({ load }) => load())
     case 'zod':
-      return import('./zod')
-        .then(async ({ getToJsonSchemaFn }) => getToJsonSchemaFn())
+      return import('./zod').then(async ({ load }) => load())
     default:
-      throw new Error(`xsschema: Unsupported schema vendor "${vendor}". see ${missingDependenciesUrl}`)
+      throw new Error(`xsschema: Unsupported schema vendor "${vendor}". see ${errorsUrl}`)
   }
 }
 
-const cache = new Map<string, Promise<ToJsonSchemaFn>>()
+const cache = new Map<string, Promise<ToConverter>>()
 
-export const getToJsonSchemaFn = async (vendor: string): Promise<ToJsonSchemaFn> => {
-  let fn = cache.get(vendor)
-  if (fn == null) {
+export const getToConverter = async (vendor: string): Promise<ToConverter> => {
+  let toConverter = cache.get(vendor)
+  if (toConverter == null) {
     // A failed load stays out of the cache, so a later call can retry it.
-    fn = loadToJsonSchemaFn(vendor).catch((error: unknown) => {
+    toConverter = loadToConverter(vendor).catch((error: unknown) => {
       cache.delete(vendor)
       throw error
     })
-    cache.set(vendor, fn)
+    cache.set(vendor, toConverter)
   }
-  return fn
+  return toConverter
 }

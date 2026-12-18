@@ -1,7 +1,10 @@
+import type { JsonSchema } from '../src'
+
 import { type } from 'arktype'
 import { Schema } from 'effect'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import { z as z3 } from 'zod/v3'
 import { z as z4 } from 'zod/v4'
 import { z as zm } from 'zod/v4-mini'
 
@@ -78,5 +81,93 @@ describe('toJsonSchema', () => {
 
     const zodMiniJsonSchema = await toJsonSchema(zodMiniSchema)
     expect(zodMiniJsonSchema).toMatchSnapshot()
+  })
+})
+
+describe('toJsonSchema mode', () => {
+  const expectModes = async (schema: Parameters<typeof toJsonSchema>[0], input: JsonSchema, output: JsonSchema) => {
+    expect(await toJsonSchema(schema)).toMatchObject(input)
+    expect(await toJsonSchema(schema, { mode: 'input' })).toMatchObject(input)
+    expect(await toJsonSchema(schema, { mode: 'output' })).toMatchObject(output)
+  }
+
+  const numberFromString = {
+    input: { properties: { n: { type: 'string' } } },
+    output: { properties: { n: { type: 'number' } } },
+  } satisfies Record<string, JsonSchema>
+
+  it('arktype', async () => {
+    await expectModes(type({ n: 'string.numeric.parse' }), numberFromString.input, numberFromString.output)
+  })
+
+  it('effect', async () => {
+    const schema = Schema.standardSchemaV1(Schema.Struct({ n: Schema.NumberFromString }))
+    const output = await toJsonSchema(schema, { mode: 'output' })
+    expect(output).toMatchObject(numberFromString.output)
+    // The input side keeps Effect's named definition for the transformation.
+    expect(await toJsonSchema(schema)).toMatchObject({ $defs: { NumberFromString: { type: 'string' } } })
+  })
+
+  it('sury', async () => {
+    await expectModes(S.schema({ n: S.string.with(S.to, S.number) }), numberFromString.input, numberFromString.output)
+  })
+
+  it('valibot', async () => {
+    const schema = v.object({ n: v.pipe(v.string(), v.transform(Number), v.number()) })
+    await expectModes(schema, numberFromString.input, numberFromString.output)
+  })
+
+  it('zod', async () => {
+    await expectModes(z4.object({ n: z4.string().pipe(z4.coerce.number()) }), numberFromString.input, numberFromString.output)
+  })
+
+  it('zod mini', async () => {
+    await expectModes(zm.object({ n: zm.pipe(zm.string(), zm.coerce.number()) }), numberFromString.input, numberFromString.output)
+  })
+
+  it('zod 3', async () => {
+    await expectModes(z3.object({ n: z3.string().pipe(z3.coerce.number()) }), {}, numberFromString.output)
+    // A transform's output is unconstrained.
+    expect(await toJsonSchema(z3.object({ n: z3.string().transform(Number) }), { mode: 'output' }))
+      .toMatchObject({ properties: { n: {} } })
+  })
+})
+
+describe('toJsonSchema target', () => {
+  it('defaults to draft-07', async () => {
+    expect(await toJsonSchema(v.string())).toMatchObject({ $schema: 'http://json-schema.org/draft-07/schema#' })
+  })
+
+  it.each([
+    ['arktype', type('string')],
+    ['effect', Schema.standardSchemaV1(Schema.String)],
+    ['valibot', v.string()],
+    ['zod', z4.string()],
+    ['zod mini', zm.string()],
+  ])('%s supports draft-2020-12', async (_, schema) => {
+    expect(await toJsonSchema(schema, { target: 'draft-2020-12' }))
+      .toMatchObject({ $schema: 'https://json-schema.org/draft/2020-12/schema' })
+  })
+
+  it.each([
+    ['valibot', v.string()],
+    ['zod', z4.string()],
+    ['zod mini', zm.string()],
+    ['zod 3', z3.string()],
+  ])('%s supports openapi-3.0', async (_, schema) => {
+    const jsonSchema = await toJsonSchema(schema, { target: 'openapi-3.0' })
+    expect(jsonSchema).toMatchObject({ type: 'string' })
+    expect(jsonSchema).not.toHaveProperty('$schema')
+  })
+
+  it.each([
+    ['effect', Schema.standardSchemaV1(Schema.String), 'openapi-3.0'],
+    ['sury', S.string, 'draft-2020-12'],
+    ['zod 3', z3.string(), 'draft-2020-12'],
+    ['valibot', v.string(), 'draft-04'],
+  ])('%s rejects target %s', async (vendor, schema, target) => {
+    await expect(toJsonSchema(schema, { target }))
+      .rejects
+      .toThrow(`xsschema: ${vendor.split(' ')[0]} does not support target "${target}".`)
   })
 })
