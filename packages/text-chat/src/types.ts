@@ -26,7 +26,7 @@ export interface ChatDelta {
   content?: null | string
   reasoning?: string
   reasoning_content?: string
-  reasoning_details?: ChatReasoningDetail[]
+  reasoning_details?: ChatReasoningDetail | ChatReasoningDetail[]
   refusal?: string
   role?: string
   tool_calls?: ChatToolCallDelta[]
@@ -35,7 +35,7 @@ export interface ChatDelta {
 export interface ChatMessage {
   content?: ChatContentPart[] | null | string
   reasoning_content?: string
-  reasoning_details?: ChatReasoningDetail[]
+  reasoning_details?: ChatReasoningDetail | ChatReasoningDetail[]
   refusal?: string
   role: 'assistant' | 'system' | 'tool' | 'user'
   tool_call_id?: string

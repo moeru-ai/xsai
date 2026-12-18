@@ -214,6 +214,15 @@ describe('normalize input', () => {
     }])
   })
 
+  it('replays one reasoning_details object as an object', () => {
+    const details = { signature: 'sig_1', thinking: 'Think', type: 'thinking' }
+    expect(normalizeInput([{
+      content: [{ content: [], providerMetadata: { chat: { reasoning_details: details } }, type: 'reasoning' }, { text: 'Done', type: 'text' }],
+      role: 'assistant',
+      source,
+    }], source)).toEqual([{ content: 'Done', reasoning_details: details, role: 'assistant' }])
+  })
+
   it('maps image parts to image_url blocks', () => {
     expect(normalizeInput([{
       content: [

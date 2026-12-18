@@ -213,6 +213,21 @@ describe('chat event stream', () => {
     })
   })
 
+  it('merges one streamed reasoning_details object for replay', async () => {
+    const delta = (reasoning_details: unknown) =>
+      message({ choices: [{ delta: { reasoning_details }, finish_reason: null, index: 0 }] })
+    const events = await readEvents([
+      delta({ thinking: 'Let ', type: 'thinking' }),
+      delta({ thinking: 'me', type: 'thinking' }),
+      delta({ signature: 'sig_1', type: 'thinking' }),
+      message({ choices: [{ delta: {}, finish_reason: 'stop', index: 0 }] }),
+    ])
+
+    expect(events.find(event => event.type === 'content.end')).toMatchObject({
+      content: { providerMetadata: { chat: { reasoning_details: { signature: 'sig_1', thinking: 'Let me', type: 'thinking' } } } },
+    })
+  })
+
   it('maps reasoning deltas to reasoning events and records the field used', async () => {
     await expect(readEvents([
       message({
