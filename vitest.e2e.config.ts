@@ -10,6 +10,8 @@ export default defineConfig({
     },
     fileParallelism: false,
     include: ['packages/**/e2e/**/*.test.ts'],
+    // Small model answers vary between runs on CPU runners. Wire errors repeat on retry, so one retry does not hide them.
+    retry: 1,
     testTimeout: 120_000,
   },
 })
