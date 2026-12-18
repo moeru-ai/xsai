@@ -118,13 +118,9 @@ exports[`toJsonSchema > zod 1`] = `
       "type": "string",
     },
     "myUnion": {
-      "anyOf": [
-        {
-          "type": "number",
-        },
-        {
-          "type": "boolean",
-        },
+      "type": [
+        "number",
+        "boolean",
       ],
     },
   },
@@ -145,13 +141,9 @@ exports[`toJsonSchema > zod 2`] = `
       "type": "string",
     },
     "myUnion": {
-      "anyOf": [
-        {
-          "type": "number",
-        },
-        {
-          "type": "boolean",
-        },
+      "type": [
+        "number",
+        "boolean",
       ],
     },
   },
@@ -171,13 +163,9 @@ exports[`toJsonSchema > zod 3`] = `
       "type": "string",
     },
     "myUnion": {
-      "anyOf": [
-        {
-          "type": "number",
-        },
-        {
-          "type": "boolean",
-        },
+      "type": [
+        "number",
+        "boolean",
       ],
     },
   },
