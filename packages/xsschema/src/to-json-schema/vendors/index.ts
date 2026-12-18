@@ -2,7 +2,6 @@ import type { StandardJSONSchemaV1, StandardSchemaV1 } from '@standard-schema/sp
 
 export type AnySchema = StandardJSONSchemaV1 | StandardSchemaV1
 
-// Vendors type their JSON Schema output differently, so callers narrow it to the type they return.
 export interface Converter {
   readonly input: (options: StandardJSONSchemaV1.Options) => object
   readonly output: (options: StandardJSONSchemaV1.Options) => object
@@ -21,7 +20,6 @@ export const tryImport = async <T>(result: Promise<T>, name: string): Promise<Aw
   }
 }
 
-/** Maps a Standard JSON Schema target to the vendor's name for it, or throws if the vendor cannot produce it. */
 export const resolveTarget = <T>(vendor: string, targets: Readonly<Record<string, T>>, target: StandardJSONSchemaV1.Target): T => {
   if (!Object.hasOwn(targets, target))
     throw new Error(`xsschema: ${vendor} does not support target "${target}". see ${errorsUrl}`)
@@ -48,7 +46,6 @@ const cache = new Map<string, Promise<ToConverter>>()
 export const getToConverter = async (vendor: string): Promise<ToConverter> => {
   let toConverter = cache.get(vendor)
   if (toConverter == null) {
-    // A failed load stays out of the cache, so a later call can retry it.
     toConverter = loadToConverter(vendor).catch((error: unknown) => {
       cache.delete(vendor)
       throw error

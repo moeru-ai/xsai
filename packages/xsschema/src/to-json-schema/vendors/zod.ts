@@ -43,7 +43,6 @@ export const load = async (): Promise<ToConverter> => {
 
     return {
       input: ({ target }) => v3.zodToJsonSchema(zod3Schema, { target: resolveTarget('zod', v3Targets, target) }),
-      // A transform's output cannot be described, so leave it unconstrained instead of advertising its input.
       output: ({ target }) => v3.zodToJsonSchema(zod3Schema, {
         effectStrategy: 'any',
         pipeStrategy: 'output',

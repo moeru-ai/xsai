@@ -16,11 +16,8 @@ const effect3Targets = {
 } as const
 
 export const load = async (): Promise<ToConverter> => {
-  // `effect3` only provides the Effect 3 types; at runtime the user's `effect` is either version.
-  // The explicit type argument keeps TypeScript from narrowing the module to Effect 4.
   const effect = await tryImport<EffectModule>(import('effect'), 'effect')
 
-  // Effect 4 implements Standard JSON Schema through its own adapter.
   if (isEffect4(effect))
     return schema => effect.Schema.toStandardJSONSchemaV1(schema as object as Effect4.Schema.Top)['~standard'].jsonSchema
 
