@@ -483,6 +483,7 @@ importers:
       '@xsai/shared':
         specifier: 'workspace:'
         version: link:../shared
+    devDependencies:
       '@xsai/text':
         specifier: 'workspace:'
         version: link:../text

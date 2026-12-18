@@ -3,7 +3,8 @@ import type { LanguageModel } from '@xsai/text'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { decisions, systemone, toDecisionModel } from '../src'
+import { decisions, systemone } from '../src'
+import { toDecisionModel } from '../src/text'
 
 const questions = { yes: { instructions: 'Yes?', type: 'boolean' } } as const
 

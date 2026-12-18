@@ -2,7 +2,8 @@ import type { LanguageModel, LanguageModelOptions, Message, TextEvent } from '@x
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { decide, toDecisionModel } from '../src'
+import { decide } from '../src'
+import { toDecisionModel } from '../src/text'
 
 const stream = (events: TextEvent[]): ReadableStream<TextEvent> => new ReadableStream({
   start: (controller) => {

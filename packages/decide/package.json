@@ -22,7 +22,8 @@
   ],
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./text": "./src/text.ts"
   },
   "files": [
     "dist"
@@ -36,7 +37,11 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./text": {
+        "types": "./dist/text.d.ts",
+        "default": "./dist/text.js"
+      }
     },
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts"
@@ -46,8 +51,18 @@
     "test": "vitest run --exclude e2e/**",
     "test:watch": "vitest"
   },
+  "peerDependencies": {
+    "@xsai/text": "workspace:"
+  },
+  "peerDependenciesMeta": {
+    "@xsai/text": {
+      "optional": true
+    }
+  },
   "dependencies": {
-    "@xsai/shared": "workspace:",
+    "@xsai/shared": "workspace:"
+  },
+  "devDependencies": {
     "@xsai/text": "workspace:"
   }
 }

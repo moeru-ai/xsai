@@ -3,7 +3,8 @@ import { env } from 'node:process'
 import { describe, expect, it } from 'vitest'
 
 import { chat } from '../../text-chat/src'
-import { decide, systemone, toDecisionModel } from '../src'
+import { decide, systemone } from '../src'
+import { toDecisionModel } from '../src/text'
 
 const baseURL = env.XSAI_E2E_BASE_URL!
 

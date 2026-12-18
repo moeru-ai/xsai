@@ -65,13 +65,19 @@ Adapters serialize an object to JSON when the service expects text.
 
 `toDecisionModel` turns any `LanguageModel` into a decision model.
 Use it when your service has no `decisions` endpoint.
+It comes from `@xsai/decide/text`, which needs `@xsai/text`. `@xsai/text` is an optional peer dependency, so install it yourself if you do not have it:
+
+```sh
+pnpm add @xsai/text
+```
 
 ```ts
 import type { LanguageModel } from '@xsai/text'
 
 declare const languageModel: LanguageModel
 // ---cut---
-import { decide, toDecisionModel } from '@xsai/decide'
+import { decide } from '@xsai/decide'
+import { toDecisionModel } from '@xsai/decide/text'
 
 const model = toDecisionModel(languageModel, { temperature: 0 })
 
