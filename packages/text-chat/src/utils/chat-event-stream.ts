@@ -53,9 +53,18 @@ const appendReasoningDetail = (details: ChatReasoningDetail[], { signature, summ
   details.push({ ...detail, signature, summary, text })
 }
 
+/** A single `reasoning_details` object (AiHubMix) streams its string fields in fragments. */
+const mergeReasoningDetail = (detail: ChatReasoningDetail, fragment: ChatReasoningDetail): void => {
+  for (const [key, value] of Object.entries(fragment)) {
+    const last = detail[key]
+    detail[key] = key !== 'type' && typeof last === 'string' && typeof value === 'string' ? last + value : value
+  }
+}
+
 export class ChatEventStream extends WireEventStream<ChatChunk> {
   // Preserve the wire field for assistant-message replay.
   private hasRefusal = false
+  private reasoningDetail?: ChatReasoningDetail
   private readonly reasoningDetails: ChatReasoningDetail[] = []
   private reasoningField?: 'reasoning' | 'reasoning_content'
 
@@ -89,10 +98,11 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
   }
 
   private endReasoning(builder: EventBuilder): void {
-    if (this.reasoningField == null && this.reasoningDetails.length === 0)
+    const details = this.reasoningDetail ?? (this.reasoningDetails.length === 0 ? undefined : this.reasoningDetails)
+    if (this.reasoningField == null && details == null)
       return
     builder.end('reasoning', { providerMetadata: { chat: {
-      reasoning_details: this.reasoningDetails.length === 0 ? undefined : this.reasoningDetails,
+      reasoning_details: details,
       reasoning_field: this.reasoningField,
     } } })
   }
@@ -106,9 +116,16 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
     }
 
     // Visible text also arrives in `reasoning`; details are kept for replay only.
-    for (const detail of delta.reasoning_details ?? []) {
+    if (Array.isArray(delta.reasoning_details)) {
+      for (const detail of delta.reasoning_details) {
+        builder.start('reasoning', 'reasoning')
+        appendReasoningDetail(this.reasoningDetails, detail)
+      }
+    }
+    else if (delta.reasoning_details != null) {
       builder.start('reasoning', 'reasoning')
-      appendReasoningDetail(this.reasoningDetails, detail)
+      this.reasoningDetail ??= { type: delta.reasoning_details.type }
+      mergeReasoningDetail(this.reasoningDetail, delta.reasoning_details)
     }
 
     const content = delta.content ?? ''

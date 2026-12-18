@@ -114,7 +114,7 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): C
   const reasoning = reasoningParts.map(reasoningText).filter(text => text !== '')
   // Text and summary are portable. Details and the field name belong to the source.
   const replayed = message.source === source ? reasoningParts : []
-  const reasoningDetails = replayed.flatMap(part => part.providerMetadata?.chat?.reasoning_details ?? [])
+  const reasoningDetails = replayed.map(part => part.providerMetadata?.chat?.reasoning_details).filter(details => details != null)
   const reasoningField = replayed.reduce<'reasoning' | 'reasoning_content'>(
     (field, part) => part.providerMetadata?.chat?.reasoning_field ?? field,
     'reasoning_content',
@@ -126,7 +126,7 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): C
   return {
     // Some gateways reject `content: null` even when tool_calls is set.
     content: collapseText(content),
-    reasoning_details: reasoningDetails.length === 0 ? undefined : reasoningDetails,
+    reasoning_details: reasoningDetails.length <= 1 ? reasoningDetails[0] : reasoningDetails.flat(),
     [reasoningField]: reasoning.length === 0 ? undefined : reasoning.join(''),
     refusal: refusal.length === 0 ? undefined : refusal.join(''),
     role: 'assistant',
