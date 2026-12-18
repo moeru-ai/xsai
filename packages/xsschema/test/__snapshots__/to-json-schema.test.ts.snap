@@ -30,7 +30,7 @@ exports[`toJsonSchema > arktype 1`] = `
 exports[`toJsonSchema > effect 1`] = `
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "description": "My neat object schema",
   "properties": {
     "myString": {
@@ -40,6 +40,14 @@ exports[`toJsonSchema > effect 1`] = `
       "anyOf": [
         {
           "type": "number",
+        },
+        {
+          "enum": [
+            "Infinity",
+            "-Infinity",
+            "NaN",
+          ],
+          "type": "string",
         },
         {
           "type": "boolean",

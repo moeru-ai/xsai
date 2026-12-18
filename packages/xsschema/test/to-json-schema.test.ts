@@ -29,10 +29,10 @@ describe('toJsonSchema', () => {
   it('effect', async () => {
     const schema = Schema.Struct({
       myString: Schema.String,
-      myUnion: Schema.Union(Schema.Number, Schema.Boolean),
-    }).annotations({ description: 'My neat object schema' })
+      myUnion: Schema.Union([Schema.Number, Schema.Boolean]),
+    }).annotate({ description: 'My neat object schema' })
 
-    const jsonSchema = await toJsonSchema(Schema.standardSchemaV1(schema))
+    const jsonSchema = await toJsonSchema(Schema.toStandardSchemaV1(schema))
     expect(jsonSchema).toMatchSnapshot()
   })
 
@@ -103,11 +103,7 @@ describe('toJsonSchema mode', () => {
   })
 
   it('effect', async () => {
-    const schema = Schema.standardSchemaV1(Schema.Struct({ n: Schema.NumberFromString }))
-    const output = await toJsonSchema(schema, { mode: 'output' })
-    expect(output).toMatchObject(numberFromString.output)
-    // The input side keeps Effect's named definition for the transformation.
-    expect(await toJsonSchema(schema)).toMatchObject({ $defs: { NumberFromString: { type: 'string' } } })
+    await expectModes(Schema.toStandardSchemaV1(Schema.Struct({ n: Schema.FiniteFromString })), numberFromString.input, numberFromString.output)
   })
 
   it('sury', async () => {
@@ -142,7 +138,7 @@ describe('toJsonSchema target', () => {
 
   it.each([
     ['arktype', type('string')],
-    ['effect', Schema.standardSchemaV1(Schema.String)],
+    ['effect', Schema.toStandardSchemaV1(Schema.String)],
     ['sury', S.string],
     ['valibot', v.string()],
     ['zod', z4.string()],
@@ -164,16 +160,14 @@ describe('toJsonSchema target', () => {
     expect(jsonSchema).not.toHaveProperty('$schema')
   })
 
-  it.each([
-    ['effect', Schema.standardSchemaV1(Schema.String), 'openapi-3.0'],
-    ['zod 3', z3.string(), 'draft-2020-12'],
-  ])('%s rejects target %s', async (vendor, schema, target) => {
-    await expect(toJsonSchema(schema, { target }))
+  it('zod 3 rejects target draft-2020-12', async () => {
+    await expect(toJsonSchema(z3.string(), { target: 'draft-2020-12' }))
       .rejects
-      .toThrow(`xsschema: ${vendor.split(' ')[0]} does not support target "${target}".`)
+      .toThrow('xsschema: zod does not support target "draft-2020-12".')
   })
 
   it.each([
+    ['effect', Schema.toStandardSchemaV1(Schema.String)],
     ['sury', S.string],
     ['valibot', v.string()],
   ])('%s rejects an unsupported target', async (_, schema) => {

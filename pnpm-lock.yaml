@@ -233,7 +233,10 @@ catalogs:
       specifier: ^3.0.0
       version: 3.0.10
     effect:
-      specifier: ^3.21.0
+      specifier: ^4.2.0
+      version: 4.2.1
+    effect3:
+      specifier: npm:effect@^3.21.0
       version: 3.21.0
     sury:
       specifier: ^11.1.0
@@ -606,7 +609,10 @@ importers:
         version: 3.0.10
       effect:
         specifier: catalog:schema-dev
-        version: 3.21.0
+        version: 4.2.1
+      effect3:
+        specifier: catalog:schema-dev
+        version: effect@3.21.0
       sury:
         specifier: catalog:schema-dev
         version: 11.1.0
@@ -3163,6 +3169,9 @@ packages:
 
   effect@3.21.0:
     resolution: {integrity: sha512-PPN80qRokCd1f015IANNhrwOnLO7GrrMQfk4/lnZRE/8j7UPWrNNjPV0uBrZutI/nHzernbW+J0hdqQysHiSnQ==}
+
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   electron-to-chromium@1.5.416:
     resolution: {integrity: sha512-K6bvB2BjnNrugtIih6ewlbBI9DXa976jIdiIlRLHhBoEI9a4JaQjjHyF+A1IQI543aQYR4LnmOrT/K5fZj0aPA==}
@@ -7555,6 +7564,8 @@ snapshots:
     dependencies:
       '@standard-schema/spec': 1.1.0
       fast-check: 3.23.2
+
+  effect@4.2.1: {}
 
   electron-to-chromium@1.5.416: {}
 

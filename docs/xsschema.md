@@ -67,9 +67,11 @@ It does not change the schema that you pass in.
 | Zod 3 | `zod` and `zod-to-json-schema`. | `draft-07`, `openapi-3.0`. |
 | Valibot | `valibot` and `@valibot/to-json-schema` 1.5 or later. The converter uses its `toStandardJsonSchema`. | Set by the library. |
 | Sury | `sury` 11.1 or later. The converter calls `S.enableStandardJSONSchema()`, which is a global switch. | Set by the library. |
-| Effect Schema | `effect` 3.19 or later. | `draft-07`, `draft-2020-12`. |
+| Effect 4 Schema | `effect` 4. The converter uses its `Schema.toStandardJSONSchemaV1`. | Set by the library. |
+| Effect 3 Schema | `effect` 3.19 or later. | `draft-07`, `draft-2020-12`. |
 
 In output mode, Zod 3 leaves the output of a transform unconstrained, because the transform's return type is not known.
+Effect schemas are not Standard Schemas by themselves. Pass `Schema.toStandardSchemaV1(schema)` in Effect 4, or `Schema.standardSchemaV1(schema)` in Effect 3.
 
 Support for a library does not mean that JSON Schema can express all of its features.
 No function in this package sends a request or takes an `AbortSignal`.
