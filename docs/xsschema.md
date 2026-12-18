@@ -37,6 +37,8 @@ Sury is the exception: its converter first turns on Sury's own support.
 It rejects when the converter package is missing, the library cannot express the schema, or the library does not support the target.
 
 ```ts
+import { toJsonSchema } from 'xsschema'
+
 import * as z from 'zod'
 
 const schema = z.object({ count: z.string().pipe(z.coerce.number()) })
