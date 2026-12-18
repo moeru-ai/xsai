@@ -37,11 +37,10 @@ It does not visit array items, unions, or references, and it does not make prope
 
 | Library | Required packages |
 | --- | --- |
-| Native Standard JSON Schema | The library itself. |
+| Native Standard JSON Schema, for example Zod 4.2 and later or ArkType | The library itself. |
 | Zod 4 and Zod Mini | `zod`. |
 | Zod 3 | `zod` and `zod-to-json-schema`. |
 | Valibot | `valibot` and `@valibot/to-json-schema`. |
-| ArkType | `arktype`. |
 | Effect Schema | `effect`. |
 | Sury | `sury`. |
 
