@@ -11,6 +11,7 @@ Install only the ones that match the packages that you use.
 | `xsai-embed` | `@xsai/embed`. |
 | `xsai-image` | `@xsai/image`. |
 | `xsai-model` | `@xsai/model`. |
+| `xsai-migrate-v1` | Migrating an existing project from xsAI v0 to v1. |
 | `xsai` | Tasks that span packages. It is optional. |
 
 ```sh

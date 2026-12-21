@@ -22,6 +22,7 @@ const currentSidebar: DefaultTheme.SidebarItem[] = [
     { link: '/introduction', text: 'Introduction' },
     { link: '/getting-started', text: 'Getting started' },
     { link: '/packages', text: 'Choose packages' },
+    { link: '/migration', text: 'Migrate from v0 to v1' },
     { link: '/ai', text: 'Working with AI' },
   ], text: 'Overview' },
   { items: [

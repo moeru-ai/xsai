@@ -17,6 +17,7 @@ Use the relevant installed skill:
 | Embedding vectors | `xsai-embed` |
 | Image generation | `xsai-image` |
 | Model lists | `xsai-model` |
+| Migrating from xsAI v0 to v1 | `xsai-migrate-v1` |
 
 For a task that spans packages, start with the skill for the main capability. Then use the other skills as needed.
 
