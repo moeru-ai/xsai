@@ -30,7 +30,7 @@ Use these API rules:
 - Pick the adapter by endpoint protocol: `responses()` from `@xsai/text-responses`, `chat()` from `@xsai/text-chat`, or `messages()` from `@xsai/text-messages`. Use the project's endpoint and model configuration.
 - Operations take the model first: `generateText(model, { input })`. Import from `@xsai/text` or the existing `xsai` package.
 - `generateText` returns a result object. Before you parse `result.text`, make sure that the output is complete and contains no refusal. Then parse the JSON and make sure that it matches the schema.
-- If you consume `stream`, also handle the `result` promise from `streamText`. Failures that the provider reports reject `result`. Network errors or errors in the response data can also make the stream throw.
+- `streamText` returns a `ReadableStream<TextEvent>` directly. It has no result promise. Read the stream to finish all steps. Check each `step.end` event for `status: 'failed'`, or pass the stream to `collect()` to get the final result and reject on failure. Network errors or errors in the response data can also make the stream throw.
 - Messages requires `maxOutputTokens`.
 - Preserve the returned assistant messages and their metadata. After a tool loop, send each step's message and tool results in the next request.
 
