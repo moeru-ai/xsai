@@ -17,6 +17,7 @@ Read only the additional v1 reference pages that match the features this codebas
 | Providers and offline snapshots | https://xsai.js.org/providers.md |
 | HTTP options, custom fetch, errors | https://xsai.js.org/shared.md |
 | Custom model functions | https://xsai.js.org/advanced/custom-models.md |
+| Schema conversion | https://xsai.js.org/xsschema.md |
 
 ## Workflow
 
@@ -43,3 +44,7 @@ Execute these steps in order. Do not skip a step until its completion criterion 
 - Persist returned assistant messages unchanged, including `source` and every `providerMetadata`. Do not strip them to save space, because the adapter needs them to replay reasoning and item ids to the same endpoint.
 - Read model list fields from `providerMetadata.models`: `created`, `ownedBy`, and gateway fields such as `context_length` under their original names. To type gateway fields, augment `ModelsEntryMetadata` from `@xsai/model`.
 - Wrap v0-only ecosystem packages behind a thin v1 model adapter instead of blocking the migration on external upgrades.
+- Replace every `role: 'developer'` message with `role: 'system'`. v1 has no `developer` role.
+- Remove every top-level and `prepareStep` `instructions` option. Put the system prompt in a leading `system` message in `input`. For Responses only, use `providerOptions.responses.instructions` for the top-level Responses `instructions` field.
+- Update `xsschema` calls: `validate` and the `Infer`/`InferIn` types are removed, so call `schema['~standard'].validate(value)` directly and use `Schema.InferOutput`/`Schema.InferInput`. For a `tool()` `inputSchema` whose library lacks Standard JSON Schema support, pass `await withJsonSchema(schema)`. `toJsonSchema` defaults to `mode: 'input'`. ArkType needs 2.1.28 or later, Sury needs 11.1 or later, and Valibot conversion needs `@valibot/to-json-schema` 1.5 or later.
+- Keep `refusal` Parts and `providerMetadata.chat.reasoning_details` unchanged on replay. `messages()` sends a non-empty refusal as a text block, and `reasoning_details` can be one object or a list.

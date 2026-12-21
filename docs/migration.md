@@ -65,6 +65,7 @@ Rename request options across `generateText` and `streamText`.
 | v0 option | v1 option | Notes |
 | --- | --- | --- |
 | `messages` | `input` | Accepts `string` or `Message[]`. |
+| `instructions` | Leading `system` message in `input` | There is no top-level `instructions` field, and `prepareStep` no longer receives one. For Responses only, `providerOptions.responses.instructions` sets the top-level Responses `instructions` field. A `system` message stays in `input`. |
 | `maxTokens` | `maxOutputTokens` | Required by `@xsai/text-messages`. |
 | `abortSignal` | `signal` | Standard `AbortSignal`. |
 | `maxSteps` | `stopWhen: maxSteps(n)` | Defaults to `maxSteps(10)`. |
@@ -118,6 +119,7 @@ See [Text API](/text/api) and [Text events](/text/events).
 
 v1 uses one `Message` shape for every text adapter.
 
+- Replace `role: 'developer'` with `role: 'system'`. v1 has no `developer` role. OpenAI reads a `system` message as a developer message on its reasoning models.
 - Replace `{ type: 'image_url', image_url: { url, detail } }` with `{ type: 'image', data, detail }`.
 - Replace `{ type: 'input_audio', input_audio: { data, format } }` with `{ type: 'audio', data }` where `data` is a base64 `data:` URL.
 - Replace Chat file objects with `{ type: 'file', data, filename?, detail? }`.
@@ -128,6 +130,8 @@ v1 uses one `Message` shape for every text adapter.
   An adapter sends endpoint-specific data back only when the message `source` equals its own request URL: reasoning signatures and encrypted content, Responses item ids, `phase` and `status`, and `provider` Parts.
   If you send a message to another wire or endpoint, the adapter sends only its portable content.
   Chat also sends reasoning text from any source.
+  On Chat, `providerMetadata.chat.reasoning_details` on a reasoning Part can be one object or a list, depending on the endpoint. Replay it as you received it.
+  Keep `refusal` Parts when you replay a message. An empty refusal sends nothing. With `messages()`, a non-empty refusal replays as a text block, because the Messages API has no refusal block.
 
 See [Messages and Parts](/text/messages).
 
@@ -169,8 +173,13 @@ const weather = tool({
 })
 ```
 
-`tool()` is now synchronous when you pass a JSON Schema or a Standard JSON Schema value such as Zod 4.
-If your schema library does not implement Standard JSON Schema, convert it with `xsschema` first.
+`tool()` is synchronous when you pass a JSON Schema or a schema with native Standard JSON Schema support, such as Zod 4.2 or later.
+If your schema library has none, pass `await withJsonSchema(schema)` from `xsschema` as `inputSchema`.
+`withJsonSchema` keeps the original validator and types, so `tool()` still validates its input and infers its type.
+If you need a plain JSON Schema instead, use `await toJsonSchema(schema, options)`.
+`mode` selects the input or output side and defaults to `'input'`, and `target` selects the JSON Schema version and defaults to `'draft-07'`.
+For Zod Mini and Zod before 4.2, the default side changed from output to input.
+Pass `{ mode: 'output' }` if you need the output side.
 `execute()` returns `string | ToolResultPartContent[]` unless you provide `outputSchema`.
 In `ToolResultPartContent`, image Parts use `{ type: 'image', data }`, not `image_url`.
 With `chat()`, keep images in tool results.
@@ -179,6 +188,17 @@ Do not remove the images or move them yourself.
 
 For structured output, replace `generateObject` and `streamObject` with `outputFormat` on `generateText` or `streamText`.
 See [Generate structured output](/text/structured-output).
+
+Update `xsschema` calls to the v1 API:
+
+- `validate(schema, value)` is removed. Call `schema['~standard'].validate(value)` directly.
+- The `Infer` and `InferIn` types are removed. Use `Schema.InferOutput` and `Schema.InferInput` from `xsschema`.
+- ArkType before 2.1.28 and Sury before 11.1 are no longer supported.
+- Valibot conversion needs `@valibot/to-json-schema` 1.5 or later.
+- Effect 3.19 or later and Effect 4 both work.
+
+See [xsschema](/xsschema).
+
 
 ## Update audio, embeddings, images, and models
 
