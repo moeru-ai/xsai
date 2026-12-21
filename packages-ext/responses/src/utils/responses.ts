@@ -209,7 +209,6 @@ export const responses = (options: ResponsesOptions): ResponsesResult => {
     })
     const res = await postJSON('responses', {
       ...options,
-      headers: options.headers instanceof Headers ? Object.fromEntries(options.headers) : options.headers,
       input: stepOptions.input,
       model: stepOptions.model,
       onEvent: undefined,

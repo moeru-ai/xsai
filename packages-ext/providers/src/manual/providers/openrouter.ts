@@ -3,7 +3,7 @@ import type { CommonRequestOptions } from '@xsai/shared'
 import type { OpenrouterModels } from '../../generated/types'
 import type { ChatProviderWithExtraOptions } from '../../utils'
 
-import { objCamelToSnake } from '@xsai/shared'
+import { objCamelToSnake, requestHeaders } from '@xsai/shared'
 
 import { createModelProvider, merge } from '../../utils'
 
@@ -106,10 +106,8 @@ export const createOpenRouter = (apiKey: string, baseURL = 'https://openrouter.a
       const requestOptions: CommonRequestOptions = { apiKey, baseURL, model }
 
       const toOpenRouterOptions = ({ extraHeaders, models, provider }: OpenRouterOptions): Record<string, unknown> => {
-        if (extraHeaders != null) {
-          requestOptions.headers ??= {}
-          Object.assign(requestOptions.headers, extraHeaders)
-        }
+        if (extraHeaders != null)
+          requestOptions.headers = requestHeaders(extraHeaders)
 
         let transformedProvider: Record<string, unknown> | undefined
         if (provider != null) {
