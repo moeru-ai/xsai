@@ -22,4 +22,4 @@ export const wireRequest = async (
       .pipeThrough(new TextDecoderStream())
       .pipeThrough(new EventSourceParserStream())
       .pipeThrough(new EventSourceDataStream())
-      .pipeThrough(eventStream))
+      .pipeThrough(eventStream, { signal: modelOptions.signal }))

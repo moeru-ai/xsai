@@ -8,15 +8,16 @@ import { WireEventStream } from '@xsai/text/internal'
 
 const mapFinish = (reason: null | string | undefined, refusal: boolean): { reason?: FinishReason, status: Exclude<StepStatus, 'failed'> } => {
   switch (reason) {
+    case '':
+    case null:
+    case undefined:
+      return { status: 'completed' }
     case 'content_filter':
       return { reason: 'content-filter', status: 'incomplete' }
     case 'length':
     case 'max_output_tokens':
     case 'max_tokens':
       return { reason: 'length', status: 'incomplete' }
-    case null:
-    case undefined:
-      return { status: 'completed' }
     case 'stop':
       return { reason: refusal ? 'refusal' : 'stop', status: 'completed' }
     case 'tool_calls':
@@ -88,7 +89,7 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
         if (choice.delta != null)
           this.onDelta(builder, choice.delta)
 
-        if (choice.finish_reason != null) {
+        if (choice.finish_reason != null && choice.finish_reason !== '') {
           this.endReasoning(builder)
           const finish = mapFinish(choice.finish_reason, this.hasRefusal)
           builder.done(finish.status, finish.reason)
