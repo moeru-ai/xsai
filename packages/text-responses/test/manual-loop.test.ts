@@ -11,7 +11,7 @@ const sseResponse = (events: unknown[]): Response => new Response([
 ].join(''))
 
 describe('manual tool loop', () => {
-  it('skips foreign provider parts and replays file search with its citation', async () => {
+  it('replays file search and its citation only to the same source', async () => {
     const requests: Record<string, unknown>[] = []
     const urls: string[] = []
     const fileSearch = {
@@ -49,13 +49,15 @@ describe('manual tool loop', () => {
     await collect(await model({ input: [
       { content: [{ type: 'provider', value: foreignUse }], role: 'assistant', source: 'https://example.com/v1/messages' },
       { content: [{ text: 'a', type: 'text' }, { type: 'provider', value: foreignUse }, { text: 'b', type: 'text' }], role: 'assistant', source: 'https://example.com/v1/messages' },
-      { content: [{ type: 'provider', value: fileSearch }], role: 'assistant', source: 'https://other.example/v1/responses' },
-      { content: [{ type: 'provider', value: fileSearch }], role: 'assistant' },
+      { ...step!.message, source: 'https://other.example/v1/responses' },
+      { ...step!.message, source: undefined },
       step!.message,
       { content: 'more', role: 'user' },
     ] }))
     expect(requests[1].input).toEqual([
       { content: [{ text: 'a', type: 'output_text' }, { text: 'b', type: 'output_text' }], role: 'assistant', type: 'message' },
+      { content: [{ text: 'Deep research cites research.pdf.', type: 'output_text' }], role: 'assistant', type: 'message' },
+      { content: [{ text: 'Deep research cites research.pdf.', type: 'output_text' }], role: 'assistant', type: 'message' },
       fileSearch,
       { content: answer.content, id: answer.id, role: 'assistant', status: 'completed', type: 'message' },
       { content: 'more', role: 'user', type: 'message' },
