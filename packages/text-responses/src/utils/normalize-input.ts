@@ -63,9 +63,9 @@ const normalizeInputTextPart = (part: TextPart): InputTextContentParam => ({
   type: 'input_text',
 })
 
-const normalizeOutputTextPart = (part: TextPart): OutputTextContentParam => ({
+const normalizeOutputTextPart = (part: TextPart, replay: boolean): OutputTextContentParam => ({
   // The generated OpenResponses type lists only URL citations.
-  annotations: part.providerMetadata?.responses?.citations as OutputTextContentParam['annotations'],
+  annotations: replay ? part.providerMetadata?.responses?.citations as OutputTextContentParam['annotations'] : undefined,
   text: part.text,
   type: 'output_text',
 })
@@ -184,7 +184,7 @@ const normalizeAssistantMessage = (message: AssistantMessage, source: string): r
         pushContent(part, { refusal: part.refusal, type: 'refusal' })
         break
       case 'text':
-        pushContent(part, normalizeOutputTextPart(part))
+        pushContent(part, normalizeOutputTextPart(part, replay))
         break
       case 'tool-call':
         flushContent()
