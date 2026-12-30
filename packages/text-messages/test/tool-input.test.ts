@@ -1,5 +1,6 @@
 import type { TextEvent } from '@xsai/text'
 
+import { generateText, tool } from '@xsai/text'
 import { describe, expect, it } from 'vitest'
 
 import { messages } from '../src'
@@ -30,5 +31,69 @@ describe('messages tool input', () => {
     expect(events.filter(event => event.type === 'tool-call.delta')).toEqual(expectedDeltas.map(delta => ({ callId: 'toolu_1', delta, index: 0, name: 'weather', type: 'tool-call.delta' })))
     expect(events.find(event => event.type === 'content.end')?.content).toEqual(toolCall)
     expect(events.find(event => event.type === 'step.end')?.message.content).toEqual([toolCall])
+  })
+
+  it.each([
+    {
+      expectedError: 'Tool "weather" execution failed: The response reached the output token limit before the tool call was complete.',
+      partial_json: '{"city":"Tai',
+      stop_reason: 'max_tokens',
+      text: 'Retried cleanly',
+    },
+    {
+      expectedError: 'Tool "weather" execution failed: Failed to parse tool input.',
+      partial_json: '{bad json',
+      stop_reason: 'tool_use',
+      text: 'Recovered from parse error',
+    },
+  ])('continues a multi-step loop after invalid tool arguments with stop_reason $stop_reason', async ({ expectedError, partial_json, stop_reason, text }) => {
+    const requests: Record<string, unknown>[] = []
+    const model = messages({
+      baseURL: 'https://example.com/v1/',
+      fetch: async (request) => {
+        requests.push(JSON.parse(await request.text()) as Record<string, unknown>)
+        const events = requests.length === 1
+          ? [
+              { message: { id: 'msg_1', usage: {} }, type: 'message_start' },
+              { content_block: { id: 'toolu_1', input: {}, name: 'weather', type: 'tool_use' }, index: 0, type: 'content_block_start' },
+              { delta: { partial_json, type: 'input_json_delta' }, index: 0, type: 'content_block_delta' },
+              { index: 0, type: 'content_block_stop' },
+              { delta: { stop_reason }, type: 'message_delta' },
+              { type: 'message_stop' },
+            ]
+          : [
+              { message: { id: 'msg_2', usage: {} }, type: 'message_start' },
+              { content_block: { text: '', type: 'text' }, index: 0, type: 'content_block_start' },
+              { delta: { text, type: 'text_delta' }, index: 0, type: 'content_block_delta' },
+              { index: 0, type: 'content_block_stop' },
+              { delta: { stop_reason: 'end_turn' }, type: 'message_delta' },
+              { type: 'message_stop' },
+            ]
+        return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''))
+      },
+      model: 'm',
+    })
+
+    const result = await generateText(model, {
+      input: 'Weather in Taipei?',
+      maxOutputTokens: 100,
+      tools: [tool({ execute: () => 'sunny', inputSchema: { type: 'object' }, name: 'weather' })],
+    })
+
+    expect(result.text).toBe(text)
+    expect(requests).toHaveLength(2)
+    expect(requests[1].messages).toEqual([
+      { content: [{ text: 'Weather in Taipei?', type: 'text' }], role: 'user' },
+      { content: [{ id: 'toolu_1', input: {}, name: 'weather', type: 'tool_use' }], role: 'assistant' },
+      {
+        content: [{
+          content: expectedError,
+          is_error: true,
+          tool_use_id: 'toolu_1',
+          type: 'tool_result',
+        }],
+        role: 'user',
+      },
+    ])
   })
 })

@@ -559,4 +559,38 @@ describe('chat event stream', () => {
 
     expect(events.at(-1)).toMatchObject({ model: 'served-model', type: 'step.end' })
   })
+
+  it('ignores empty-string finish_reason on intermediate chunks', async () => {
+    const events = await readEvents([
+      message({ choices: [{ delta: { content: 'Hello' }, finish_reason: '', index: 0 }], id: 'chatcmpl_1' }),
+      message({ choices: [{ delta: { content: ' world' }, finish_reason: '', index: 0 }], id: 'chatcmpl_1' }),
+      message({ choices: [{ delta: {}, finish_reason: 'stop', index: 0 }], id: 'chatcmpl_1' }),
+      { data: '[DONE]' },
+    ])
+
+    expect(events).toEqual([
+      { type: 'step.start' },
+      { contentType: 'text', index: 0, type: 'content.start' },
+      { delta: 'Hello', index: 0, type: 'text.delta' },
+      { delta: ' world', index: 0, type: 'text.delta' },
+      { content: { text: 'Hello world', type: 'text' }, index: 0, type: 'content.end' },
+      {
+        message: {
+          content: [{ text: 'Hello world', type: 'text' }],
+          role: 'assistant',
+          source: wireSource,
+        },
+        reason: 'stop',
+        status: 'completed',
+        type: 'step.end',
+      },
+    ])
+  })
+
+  it('treats a stream with only empty-string finish_reason chunks as truncated', async () => {
+    await expect(readEvents([
+      message({ choices: [{ delta: { content: 'Hello' }, finish_reason: '', index: 0 }], id: 'chatcmpl_1' }),
+      { data: '[DONE]' },
+    ])).rejects.toMatchObject({ code: 'truncated-stream' })
+  })
 })

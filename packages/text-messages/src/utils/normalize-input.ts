@@ -119,9 +119,21 @@ const normalizeReasoningPart = (part: ReasoningPart): ContentBlock[] => {
   return [{ ...(metadata?.signature == null ? {} : { signature: metadata.signature }), thinking, type: 'thinking' }]
 }
 
+const parseToolInput = (args: string): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(args)
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : {}
+  }
+  catch {
+    return {}
+  }
+}
+
 const normalizeToolCallPart = (part: ToolCallPart): ToolUseBlock => ({
   id: part.callId,
-  input: part.arguments === '' ? {} : JSON.parse(part.arguments),
+  input: parseToolInput(part.arguments),
   name: part.name,
   type: 'tool_use',
 })

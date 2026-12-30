@@ -229,4 +229,29 @@ describe('normalize input', () => {
       message: 'Anthropic documents only support PDF or plain text, got: image/png',
     }))
   })
+
+  it.each(['', '   ', '{"city":"Tai', '{bad', 'null', '42', '"hello"', '[1,2]'])(
+    'normalizes empty, malformed, or non-object tool arguments (%j) to an empty object',
+    (args) => {
+      expect(normalizeInput([{
+        content: [{
+          arguments: args,
+          callId: 'toolu_1',
+          name: 'weather',
+          type: 'tool-call',
+        }],
+        role: 'assistant',
+      }])).toEqual({
+        messages: [{
+          content: [{
+            id: 'toolu_1',
+            input: {},
+            name: 'weather',
+            type: 'tool_use',
+          }],
+          role: 'assistant',
+        }],
+      })
+    },
+  )
 })

@@ -2,7 +2,7 @@ import type { LanguageModel, TextEvent } from '../src'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { streamText } from '../src'
+import { collect, streamText } from '../src'
 import { wireRequest } from '../src/internal'
 
 const options = { baseURL: 'https://example.com/v1', model: 'test-model' }
@@ -132,5 +132,50 @@ describe('wireRequest', () => {
     )
 
     await expect(request).rejects.toMatchObject({ code: 'invalid-response' })
+  })
+
+  it('aborts a buffered response stream and cancels the body when the signal aborts after fetch', async () => {
+    const abort = new AbortController()
+    const reason = new Error('stop reading')
+    const cancelBody = vi.fn()
+    const encoder = new TextEncoder()
+    const body = new ReadableStream<Uint8Array>({
+      cancel: cancelBody,
+      start: (controller) => {
+        controller.enqueue(encoder.encode('data: {"ok":true}\n\n'))
+      },
+    })
+    const stream = await wireRequest(
+      requestOptions,
+      { ...options, fetch: async () => new Response(body) },
+      { input: 'hi', signal: abort.signal },
+      new TransformStream<string, TextEvent>({
+        transform: (_chunk, controller) => {
+          controller.enqueue({ message: { content: 'done', role: 'assistant' }, status: 'completed', type: 'step.end' })
+        },
+      }),
+    )
+
+    abort.abort(reason)
+    await expect(collect(stream)).rejects.toBe(reason)
+    await vi.waitFor(() => expect(cancelBody).toHaveBeenCalledWith(reason))
+  })
+
+  it('does not complete a buffered response when the signal aborts right after fetch', async () => {
+    const abort = new AbortController()
+    const reason = new Error('stop buffered')
+    const stream = await wireRequest(
+      requestOptions,
+      { ...options, fetch: async () => new Response('data: {"ok":true}\n\n') },
+      { input: 'hi', signal: abort.signal },
+      new TransformStream<string, TextEvent>({
+        transform: (_chunk, controller) => {
+          controller.enqueue({ message: { content: 'done', role: 'assistant' }, status: 'completed', type: 'step.end' })
+        },
+      }),
+    )
+
+    abort.abort(reason)
+    await expect(collect(stream)).rejects.toBe(reason)
   })
 })
