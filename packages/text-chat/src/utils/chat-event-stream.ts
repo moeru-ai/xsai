@@ -64,6 +64,7 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
   private reasoningDetail?: ChatReasoningDetail
   private readonly reasoningDetails: ChatReasoningDetail[] = []
   private reasoningField?: 'reasoning' | 'reasoning_content'
+  private readonly toolIndexes = new Map<string, number>()
 
   constructor(source: string, includeRawEvents = false) {
     super((chunk, builder) => {
@@ -139,9 +140,18 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
     }
 
     for (const call of delta.tool_calls ?? []) {
-      const key: `tool:${number}` = `tool:${call.index}`
-      builder.start(key, 'tool-call', { fallbackId: `call_${call.index}` })
+      const index = call.index ?? this.toolIndex(call.id)
+      const key: `tool:${number}` = `tool:${index}`
+      builder.start(key, 'tool-call', { fallbackId: `call_${index}` })
       builder.delta(key, call.function?.arguments ?? '', { callId: call.id, name: call.function?.name })
     }
+  }
+
+  private toolIndex(id?: null | string): number {
+    if (id == null || id === '')
+      return Math.max(this.toolIndexes.size - 1, 0)
+    const index = this.toolIndexes.get(id) ?? this.toolIndexes.size
+    this.toolIndexes.set(id, index)
+    return index
   }
 }

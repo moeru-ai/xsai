@@ -399,6 +399,21 @@ describe('chat event stream', () => {
     ])
   })
 
+  it('splits parallel tool calls streamed without index by id', async () => {
+    const call = (id: string, args: string) => ({ function: { arguments: args, name: 'weather' }, id, type: 'function' })
+    const events = await readEvents([
+      message({ choices: [{ delta: { tool_calls: [call('a', '{"city":"Paris"}')] }, finish_reason: null, index: 0 }] }),
+      message({ choices: [{ delta: { tool_calls: [call('b', '{"city":"Rome"}')] }, finish_reason: null, index: 0 }] }),
+      message({ choices: [{ delta: {}, finish_reason: 'tool_calls', index: 0 }] }),
+      { data: '[DONE]' },
+    ])
+
+    expect((events.at(-1) as StepEndEvent).message.content).toEqual([
+      { arguments: '{"city":"Paris"}', callId: 'a', name: 'weather', type: 'tool-call' },
+      { arguments: '{"city":"Rome"}', callId: 'b', name: 'weather', type: 'tool-call' },
+    ])
+  })
+
   it('reports cached tokens alongside verbatim input tokens', async () => {
     await expect(readEvents([
       message({

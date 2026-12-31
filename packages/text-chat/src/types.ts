@@ -85,7 +85,7 @@ export interface ChatToolCallDelta {
     name?: string
   }
   id?: string
-  index: number
+  index?: number
   type?: 'function'
 }
 
