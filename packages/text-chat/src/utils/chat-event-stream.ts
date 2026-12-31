@@ -140,9 +140,11 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
     }
 
     for (const call of delta.tool_calls ?? []) {
-      const index = call.index ?? this.toolIndex(call.id)
-      const key: `tool:${number}` = `tool:${index}`
-      builder.start(key, 'tool-call', { fallbackId: `call_${index}` })
+      const key = call.index != null
+        ? `tool:${call.index}`
+        : (call.id ? `tool:id:${call.id}` : (this.lastToolKey ?? 'tool:0'))
+      this.lastToolKey = key
+      builder.start(key, 'tool-call', { fallbackId: `call_${call.index ?? 0}` })
       builder.delta(key, call.function?.arguments ?? '', { callId: call.id, name: call.function?.name })
     }
   }
