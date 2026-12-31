@@ -148,12 +148,4 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
       builder.delta(key, call.function?.arguments ?? '', { callId: call.id, name: call.function?.name })
     }
   }
-
-  private toolIndex(id?: null | string): number {
-    if (id == null || id === '')
-      return Math.max(this.toolIndexes.size - 1, 0)
-    const index = this.toolIndexes.get(id) ?? this.toolIndexes.size
-    this.toolIndexes.set(id, index)
-    return index
-  }
 }
