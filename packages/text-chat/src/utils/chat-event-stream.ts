@@ -128,13 +128,13 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
 
     if (delta.content != null && delta.content !== '') {
       builder.start('text', 'text')
-      builder.delta('text', content)
+      builder.delta('text', delta.content)
     }
 
     if (delta.refusal != null && delta.refusal !== '') {
       this.hasRefusal = true
       builder.start('refusal', 'refusal')
-      builder.delta('refusal', refusal)
+      builder.delta('refusal', delta.refusal)
     }
 
     for (const call of delta.tool_calls ?? []) {
