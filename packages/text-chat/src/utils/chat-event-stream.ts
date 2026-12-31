@@ -61,7 +61,6 @@ const mergeReasoningDetail = (detail: ChatReasoningDetail, fragment: ChatReasoni
 export class ChatEventStream extends WireEventStream<ChatChunk> {
   // Preserve the wire field for assistant-message replay.
   private hasRefusal = false
-  private lastToolKey?: string
   private reasoningDetail?: ChatReasoningDetail
   private readonly reasoningDetails: ChatReasoningDetail[] = []
   private reasoningField?: 'reasoning' | 'reasoning_content'
@@ -138,10 +137,7 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
     }
 
     for (const call of delta.tool_calls ?? []) {
-      const key = call.index != null
-        ? `tool:${call.index}`
-        : (call.id != null ? `tool:id:${call.id}` : (this.lastToolKey ?? 'tool:0'))
-      this.lastToolKey = key
+      const key = `tool:${call.index ?? call.id ?? 0}`
       builder.start(key, 'tool-call', { fallbackId: `call_${call.index ?? 0}` })
       builder.delta(key, call.function?.arguments ?? '', { callId: call.id, name: call.function?.name })
     }
