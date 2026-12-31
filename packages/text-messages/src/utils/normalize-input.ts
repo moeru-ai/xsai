@@ -38,9 +38,9 @@ const parseDataUrl = (str: string): DataUrl | undefined => {
   }
 }
 
-const normalizeInputTextPart = (part: TextPart): TextBlock => ({
+const normalizeInputTextPart = (part: TextPart, includeCitations = true): TextBlock => ({
   cache_control: part.providerMetadata?.messages?.cacheControl,
-  citations: part.providerMetadata?.messages?.citations,
+  citations: includeCitations ? part.providerMetadata?.messages?.citations : undefined,
   text: part.text,
   type: 'text',
 })
@@ -163,7 +163,7 @@ const normalizeAssistantPart = (part: AssistantMessageContent, replay: boolean):
     case 'refusal':
       return part.refusal === '' ? [] : [{ text: part.refusal, type: 'text' }]
     case 'text':
-      return [normalizeInputTextPart(part)]
+      return [normalizeInputTextPart(part, replay)]
     case 'tool-call':
       return [normalizeToolCallPart(part)]
   }
@@ -191,7 +191,7 @@ export interface NormalizedInput {
 
 const systemText = (content: readonly SystemMessageContent[] | string): TextBlock[] => typeof content === 'string'
   ? [{ text: content, type: 'text' }]
-  : content.map(normalizeInputTextPart)
+  : content.map(part => normalizeInputTextPart(part))
 
 /** @internal */
 export const normalizeInput = (input: LanguageModelOptions['input'], source: string): NormalizedInput => {

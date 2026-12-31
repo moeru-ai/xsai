@@ -66,7 +66,7 @@ describe('messages provider tools', () => {
     ])
   })
 
-  it('streams and replays a web search call, encrypted result, and cited text', async () => {
+  it('replays a streamed web search call, encrypted result, and citation only to the same source', async () => {
     const requests: Record<string, unknown>[] = []
     const urls: string[] = []
     const citation = { cited_text: 'Result', encrypted_index: 'enc_1', title: 'Source', type: 'web_search_result_location', url: 'https://example.com' }
@@ -114,8 +114,15 @@ describe('messages provider tools', () => {
     const step = events.find(event => event.type === 'step.end')!
     expect(step.message.content).toEqual(content)
 
-    await collect(await model({ input: [step.message, { content: 'more', role: 'user' }], maxOutputTokens: 100 }))
+    await collect(await model({ input: [
+      { ...step.message, source: 'https://other.example.com/v1/messages' },
+      { ...step.message, source: undefined },
+      step.message,
+      { content: 'more', role: 'user' },
+    ], maxOutputTokens: 100 }))
     expect(requests[1].messages).toEqual([
+      { content: [{ text: 'Found', type: 'text' }], role: 'assistant' },
+      { content: [{ text: 'Found', type: 'text' }], role: 'assistant' },
       { content: [content[0].value, searchResult, { citations: [citation], text: 'Found', type: 'text' }], role: 'assistant' },
       { content: [{ text: 'more', type: 'text' }], role: 'user' },
     ])
