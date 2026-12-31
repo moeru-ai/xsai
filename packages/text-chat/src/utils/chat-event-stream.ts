@@ -125,22 +125,20 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
       mergeReasoningDetail(this.reasoningDetail, delta.reasoning_details)
     }
 
-    const content = delta.content ?? ''
-    if (content !== '') {
+    if (delta.content != null && delta.content !== '') {
       builder.start('text', 'text')
-      builder.delta('text', content)
+      builder.delta('text', delta.content)
     }
 
-    const refusal = delta.refusal ?? ''
-    if (refusal !== '') {
+    if (delta.refusal != null && delta.refusal !== '') {
       this.hasRefusal = true
       builder.start('refusal', 'refusal')
-      builder.delta('refusal', refusal)
+      builder.delta('refusal', delta.refusal)
     }
 
     for (const call of delta.tool_calls ?? []) {
-      const key: `tool:${number}` = `tool:${call.index}`
-      builder.start(key, 'tool-call', { fallbackId: `call_${call.index}` })
+      const key = `tool:${call.index ?? call.id ?? 0}`
+      builder.start(key, 'tool-call', { fallbackId: `call_${call.index ?? 0}` })
       builder.delta(key, call.function?.arguments ?? '', { callId: call.id, name: call.function?.name })
     }
   }
