@@ -64,7 +64,7 @@ export class ChatEventStream extends WireEventStream<ChatChunk> {
   private reasoningDetail?: ChatReasoningDetail
   private readonly reasoningDetails: ChatReasoningDetail[] = []
   private reasoningField?: 'reasoning' | 'reasoning_content'
-  private readonly toolIndexes = new Map<string, number>()
+  private lastToolKey?: string
 
   constructor(source: string, includeRawEvents = false) {
     super((chunk, builder) => {
