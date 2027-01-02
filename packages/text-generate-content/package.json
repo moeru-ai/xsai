@@ -1,0 +1,55 @@
+{
+  "name": "@xsai/text-generate-content",
+  "type": "module",
+  "version": "1.0.0-beta.17",
+  "description": "extra-small AI SDK: Gemini API generateContent model for @xsai/text.",
+  "author": "Moeru AI",
+  "license": "MIT",
+  "homepage": "https://xsai.js.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moeru-ai/xsai.git",
+    "directory": "packages/text-generate-content"
+  },
+  "bugs": "https://github.com/moeru-ai/xsai/issues",
+  "keywords": [
+    "xsai",
+    "ai",
+    "gemini",
+    "google",
+    "generate-content"
+  ],
+  "sideEffects": false,
+  "exports": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts"
+  },
+  "scripts": {
+    "build": "pkgroll --clean-dist",
+    "test": "vitest run --exclude e2e/**",
+    "test:watch": "vitest"
+  },
+  "peerDependencies": {
+    "@xsai/text": "workspace:"
+  },
+  "dependencies": {
+    "@xsai/shared": "workspace:"
+  },
+  "devDependencies": {
+    "@xsai/text": "workspace:"
+  }
+}

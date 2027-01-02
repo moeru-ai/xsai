@@ -360,6 +360,9 @@ importers:
       '@xsai/text-chat':
         specifier: 'workspace:'
         version: link:../packages/text-chat
+      '@xsai/text-generate-content':
+        specifier: 'workspace:'
+        version: link:../packages/text-generate-content
       '@xsai/text-messages':
         specifier: 'workspace:'
         version: link:../packages/text-messages
@@ -456,6 +459,9 @@ importers:
       '@xsai/text-chat':
         specifier: 'workspace:'
         version: link:../../packages/text-chat
+      '@xsai/text-generate-content':
+        specifier: 'workspace:'
+        version: link:../../packages/text-generate-content
       '@xsai/text-messages':
         specifier: 'workspace:'
         version: link:../../packages/text-messages
@@ -538,6 +544,16 @@ importers:
         specifier: catalog:schema-dev
         version: 4.6.7
 
+  packages/text-generate-content:
+    dependencies:
+      '@xsai/shared':
+        specifier: 'workspace:'
+        version: link:../shared
+    devDependencies:
+      '@xsai/text':
+        specifier: 'workspace:'
+        version: link:../text
+
   packages/text-messages:
     dependencies:
       '@xsai/shared':
@@ -587,6 +603,9 @@ importers:
       '@xsai/text-chat':
         specifier: 'workspace:'
         version: link:../text-chat
+      '@xsai/text-generate-content':
+        specifier: 'workspace:'
+        version: link:../text-generate-content
       '@xsai/text-messages':
         specifier: 'workspace:'
         version: link:../text-messages

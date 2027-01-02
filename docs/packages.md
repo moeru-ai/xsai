@@ -9,6 +9,7 @@ Every package takes a model as its first argument, so you can mix them freely.
 | `@xsai/text-responses` | `responses()`, an adapter for OpenAI Responses. |
 | `@xsai/text-chat` | `chat()`, an adapter for Chat Completions. |
 | `@xsai/text-messages` | `messages()`, an adapter for Anthropic Messages. |
+| `@xsai/text-generate-content` | `generateContent()`, an adapter for the Gemini API. |
 | `@xsai/audio` | Speech generation and transcription. |
 | `@xsai/decide` | Typed answers to yes-or-no, choice, and score questions. |
 | `@xsai/embed` | Text embeddings. |

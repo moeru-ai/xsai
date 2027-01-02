@@ -4,6 +4,7 @@ export type KnownProtocol
   = | 'chat'
     | 'decisions'
     | 'embeddings'
+    | 'generateContent'
     | 'generations'
     | 'messages'
     | 'responses'
