@@ -51,6 +51,7 @@ export interface DefaultProtocols extends ProtocolAdapters {
   speech: { speech: Adapter<FallbackModel<AudioSpeechModel, XsaiSpeechModel>> }
   text: {
     chat: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
+    generateContent: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
     messages: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
     responses: Adapter<FallbackModel<TextLanguageModel, XsaiLanguageModel>>
   }

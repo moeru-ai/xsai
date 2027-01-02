@@ -4,6 +4,7 @@ export type ModuleImporter = (specifier: string) => Promise<Record<string, unkno
 
 const SUBPACKAGES: readonly (readonly [string, 'models' | Modality, readonly string[], () => Promise<Record<string, unknown>>])[] = [
   ['@xsai/text-chat', 'text', ['chat'], async () => import('@xsai/text-chat')],
+  ['@xsai/text-generate-content', 'text', ['generateContent'], async () => import('@xsai/text-generate-content')],
   ['@xsai/text-messages', 'text', ['messages'], async () => import('@xsai/text-messages')],
   ['@xsai/text-responses', 'text', ['responses'], async () => import('@xsai/text-responses')],
   ['@xsai/embed', 'embed', ['embeddings'], async () => import('@xsai/embed')],

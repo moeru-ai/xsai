@@ -5,7 +5,7 @@ Glossary for `@xsai/text` and the text wire adapter packages: normalized streami
 ## Language
 
 **Wire adapter**:
-A package that adapts one provider *wire protocol* — `text-chat` (Chat Completions), `text-messages` (Anthropic Messages), `text-responses` (OpenAI Responses). One wire can serve many providers and gateways; the adapter owns only wire-shaped concerns.
+A package that adapts one provider *wire protocol* — `text-chat` (Chat Completions), `text-messages` (Anthropic Messages), `text-responses` (OpenAI Responses), `text-generate-content` (Gemini API `generateContent`). One wire can serve many providers and gateways; the adapter owns only wire-shaped concerns.
 _Avoid_: provider, API client
 
 **Language model**:

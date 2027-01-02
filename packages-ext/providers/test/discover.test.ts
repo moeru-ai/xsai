@@ -7,7 +7,7 @@ import { createProvider, createProviders, discoverProtocols } from '../src'
 describe('discoverProtocols', () => {
   it('discovers all built-in modality protocols from the umbrella xsai package when installed', async () => {
     const protocols = await discoverProtocols()
-    expect(Object.keys(protocols.text ?? {}).toSorted((a, b) => a.localeCompare(b))).toEqual(['chat', 'messages', 'responses'])
+    expect(Object.keys(protocols.text ?? {}).toSorted((a, b) => a.localeCompare(b))).toEqual(['chat', 'generateContent', 'messages', 'responses'])
     expect(Object.keys(protocols.embed ?? {})).toEqual(['embeddings'])
     expect(Object.keys(protocols.speech ?? {})).toEqual(['speech'])
     expect(Object.keys(protocols.transcription ?? {})).toEqual(['transcriptions'])

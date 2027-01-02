@@ -75,8 +75,9 @@ xsAI does not ship a package for each provider. It ships an adapter for each pro
 | OpenAI Responses | `@xsai/text-responses` | `responses()` |
 | Chat Completions | `@xsai/text-chat` | `chat()` |
 | Anthropic Messages | `@xsai/text-messages` | `messages()` |
+| Gemini API | `@xsai/text-generate-content` | `generateContent()` |
 
-Every factory returns a `LanguageModel`, so `generateText`, `streamText`, and tool calls work the same with all three. If your service speaks another protocol, you can [write a custom model](https://xsai.js.org/advanced/custom-models).
+Every factory returns a `LanguageModel`, so `generateText`, `streamText`, and tool calls work the same with all of them. If your service speaks another protocol, you can [write a custom model](https://xsai.js.org/advanced/custom-models).
 
 ## Packages
 

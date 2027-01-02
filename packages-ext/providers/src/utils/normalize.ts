@@ -51,6 +51,7 @@ export const PROTOCOL_MAP: Record<string, KnownProtocol> = {
   'chat-completions': 'chat',
   'decisions': 'decisions',
   'embeddings': 'embeddings',
+  'generate-content': 'generateContent',
   'images': 'generations',
   'messages': 'messages',
   'responses': 'responses',

@@ -58,6 +58,7 @@
     "@xsai/model": "workspace:",
     "@xsai/text": "workspace:",
     "@xsai/text-chat": "workspace:",
+    "@xsai/text-generate-content": "workspace:",
     "@xsai/text-messages": "workspace:",
     "@xsai/text-responses": "workspace:",
     "xsai": "workspace:"
@@ -82,6 +83,9 @@
       "optional": true
     },
     "@xsai/text-chat": {
+      "optional": true
+    },
+    "@xsai/text-generate-content": {
       "optional": true
     },
     "@xsai/text-messages": {

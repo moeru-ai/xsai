@@ -36,7 +36,7 @@ const { text } = await generateText(model, { input: 'Say hello.' })
 | You want to | Use | Read |
 | --- | --- | --- |
 | Generate or stream text, call tools, and get structured output | `@xsai/text` | [Generate text](/text/generating) |
-| Talk to OpenAI Responses, Chat Completions, or Anthropic Messages | `@xsai/text-responses`, `@xsai/text-chat`, `@xsai/text-messages` | [Choose an adapter](/text/adapters) |
+| Talk to OpenAI Responses, Chat Completions, Anthropic Messages, or the Gemini API | `@xsai/text-responses`, `@xsai/text-chat`, `@xsai/text-messages`, `@xsai/text-generate-content` | [Choose an adapter](/text/adapters) |
 | Generate speech or transcribe audio | `@xsai/audio` | [Audio](/audio) |
 | Get typed answers to yes-or-no, choice, and score questions | `@xsai/decide` | [Decisions](/decide) |
 | Embed text | `@xsai/embed` | [Embeddings](/embed) |
@@ -55,6 +55,7 @@ A service works with xsAI when it implements one of these protocols:
 - **OpenAI Responses**, with `responses()`.
 - **Chat Completions**, with `chat()`.
 - **Anthropic Messages**, with `messages()`.
+- **Gemini API**, with `generateContent()`.
 
 Many services and gateways accept at least one of them.
 If yours speaks another protocol, you can [write a custom model](/advanced/custom-models).
